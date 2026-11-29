@@ -1,5 +1,5 @@
 {
-  "version": "2.0.0",
+  "version": "3.1.0",
   "disclaimer": "Educational and research-grade genomic interpretation of peer-reviewed human genetics literature, computed 100% offline and on-device. Not medical advice, not a clinical diagnosis, and not a substitute for a licensed physician or clinical genetic test. Pharmacogenomic notes must be reviewed with a doctor or pharmacist before making any changes to prescription medications.",
   "populations": [
     "european",
@@ -25702,7 +25702,7 @@
         "*4\u2013*8 rare no-function alleles",
         "promoter rearrangements"
       ],
-      "chipLimitations": "What this array cannot detect: rare CYP2C19 no-function alleles (*4\u2013*8) \u2014 a 'normal' call is a lower-bound estimate from the three common sites.",
+      "chipLimitations": "This catalog checks selected CYP2C19 sites. Other variants can affect the gene, so a file with the common letters at these sites does not establish a metabolizer type.",
       "drugs": [
         {
           "name": "Clopidogrel",
@@ -25855,7 +25855,7 @@
         "*11/*13 rare alleles",
         "promoter variants"
       ],
-      "chipLimitations": "What this array cannot detect: CYP2C9*6 and other rare alleles \u2014 African-ancestry dose sensitivity can be under-called; clinical genotyping panels cover more.",
+      "chipLimitations": "Some CYP2C9 changes, including deletions of individual DNA letters, fall outside the sites interpreted here. These observations cannot establish dose sensitivity.",
       "drugs": [
         {
           "name": "Warfarin",
@@ -25931,7 +25931,7 @@
       "undetectable": [
         "rare coding warfarin-resistance mutations (e.g. D36Y)"
       ],
-      "chipLimitations": "What this array cannot detect: rare VKORC1 coding mutations that cause warfarin RESISTANCE \u2014 this call covers the common promoter sensitivity axis only.",
+      "chipLimitations": "The catalog includes a common regulatory marker. It does not assess all changes in the gene or establish a response to warfarin.",
       "drugs": []
     },
     {
@@ -25966,7 +25966,7 @@
         "gene duplications (UM status)",
         "*3/*6 indel nulls (unreliable on arrays)"
       ],
-      "chipLimitations": "What this array cannot detect: CYP2D6 *5 deletion and duplications \u2014 PM/UM calls are lower-bound estimates.",
+      "chipLimitations": "The app does not count CYP2D6 copies, identify whole-gene deletions or resolve complex rearrangements. It cannot establish a metabolizer type.",
       "drugs": [
         {
           "name": "Codeine & Tramadol",
@@ -26076,7 +26076,7 @@
         "*15/*17 haplotype phasing",
         "rare decreased-function alleles"
       ],
-      "chipLimitations": "What this array cannot detect: full SLCO1B1 haplotypes \u2014 the *5 site alone distinguishes normal/decreased/poor OATP1B1 function classes.",
+      "chipLimitations": "One SLCO1B1 marker cannot resolve which changes occur together on each gene copy or identify every variant that affects transport. The app does not assign a transporter function class.",
       "drugs": [
         {
           "name": "Simvastatin & Atorvastatin",
@@ -26145,7 +26145,7 @@
         "rare deleterious DPYD variants outside the four tested",
         "phasing of multi-variant carriers"
       ],
-      "chipLimitations": "What this array cannot detect: rare DPYD variants beyond the four CPIC-tier sites \u2014 clinical DPYD panels are broader before fluoropyrimidine therapy.",
+      "chipLimitations": "Only selected DPYD sites are checked. Even when readings are available at all listed sites, other variants and enzyme activity remain unknown.",
       "drugs": [
         {
           "name": "5-Fluorouracil & Capecitabine",
@@ -26203,7 +26203,7 @@
         "*2 (rs1800462) on some chip versions",
         "rare TPMT alleles"
       ],
-      "chipLimitations": "What this array cannot detect: TPMT*2 and rare alleles \u2014 combine with NUDT15 for the full thiopurine picture; enzymatic TPMT testing also exists.",
+      "chipLimitations": "Coverage differs between test versions, and some TPMT changes may be missing. These DNA letters do not measure the activity of the enzyme.",
       "drugs": [
         {
           "name": "Azathioprine & 6-Mercaptopurine",
@@ -26251,7 +26251,7 @@
       "undetectable": [
         "NUDT15 *3 subtypes and rare frameshift alleles"
       ],
-      "chipLimitations": "What this array cannot detect: rare NUDT15 alleles beyond R139C \u2014 East-Asian and Hispanic ancestry carry most of the burden at this one site, but not all of it.",
+      "chipLimitations": "The catalog reads selected NUDT15 sites. It cannot rule out other variants, including insertions and deletions, or establish a medicine dose.",
       "drugs": [
         {
           "name": "Thiopurines (NUDT15 axis)",
@@ -26306,7 +26306,7 @@
         "true *28 TA-repeat length (tagged, not measured)",
         "*36/*37 repeat variants"
       ],
-      "chipLimitations": "What this array cannot detect: the actual UGT1A1 TA-repeat \u2014 rs887829 tags it well in Europeans, less well elsewhere; *6 covers the East-Asian axis.",
+      "chipLimitations": "A nearby marker offers indirect evidence about a repeated segment of UGT1A1. The app does not measure the actual repeat length.",
       "drugs": [
         {
           "name": "Irinotecan",
@@ -26349,7 +26349,7 @@
       "undetectable": [
         "actual HLA-B*57:01 typing \u2014 this is a linkage tag, not the allele"
       ],
-      "chipLimitations": "What this array cannot detect: true HLA-B*57:01 status \u2014 the HCP5 tag has rare false negatives/positives; clinical HLA typing confirms before abacavir.",
+      "chipLimitations": "The HCP5 marker is near HLA-B. It cannot confirm or rule out HLA-B*57:01. A clinical HLA typing test directly addresses that question.",
       "drugs": [
         {
           "name": "Abacavir",
@@ -26408,7 +26408,7 @@
         "*1 vs *6/*7 phasing (unphased array inference)",
         "rare expressor alleles"
       ],
-      "chipLimitations": "What this array cannot detect: haplotype phase \u2014 an apparent expressor allele could sit on a *6/*7-inactivated copy; clinical genotyping resolves it for transplant dosing.",
+      "chipLimitations": "The file may leave out variants, and letters at different sites are not assigned to individual copies of CYP3A5. No expression or dose classification is made.",
       "drugs": [
         {
           "name": "Tacrolimus",
@@ -26456,7 +26456,7 @@
         "rare ABCG2 null alleles",
         "V12M modifier context"
       ],
-      "chipLimitations": "What this array cannot detect: rare ABCG2 loss alleles \u2014 Q141K carries most of the common signal for rosuvastatin exposure and urate.",
+      "chipLimitations": "The catalog covers selected ABCG2 variation. A reading here cannot establish how much transporter protein is present or how an individual will handle a medicine.",
       "drugs": [
         {
           "name": "Rosuvastatin",
@@ -26503,7 +26503,7 @@
       "undetectable": [
         "haplotype context of V433M"
       ],
-      "chipLimitations": "What this array cannot detect: CYP4F2 haplotype context \u2014 V433M alone captures the vitamin-K-oxidase warfarin-dose signal used by CPIC algorithms.",
+      "chipLimitations": "This observation covers a site in a gene involved in vitamin K processing. It does not measure vitamin K levels or establish a warfarin dose.",
       "drugs": [
         {
           "name": "Warfarin (CYP4F2 dose-requirement axis)",
@@ -26550,7 +26550,7 @@
       "undetectable": [
         "CYP3A4 rare alleles and expression variability (largely non-genetic)"
       ],
-      "chipLimitations": "What this array cannot detect: most CYP3A4 variability, which is non-genetic (diet, drug interactions) \u2014 *22 is the one solid inherited expression signal.",
+      "chipLimitations": "A single CYP3A4 site does not measure enzyme activity. Other medicines, non-genetic factors and variants outside the file can affect drug processing.",
       "drugs": [
         {
           "name": "Statins & Tacrolimus (CYP3A4 exposure note)",
@@ -26586,123 +26586,640 @@
     {
       "id": "cnv",
       "category": "structural",
-      "title": "Copy-number variation is invisible",
-      "explanation": "SNP arrays read single letters. Whole-gene deletions and duplications \u2014 CYP2D6*5 and duplications (drug metabolism), GSTM1/GSTT1 nulls (detox), SMN1 (SMA carrier status), alpha-globin deletions \u2014 do not appear at all. Every metabolizer call here is a lower-bound estimate.",
-      "pmidNote": "CPIC CYP2D6 guideline; array-CNV methodology reviews"
+      "title": "Copy counts need a different measurement",
+      "explanation": "These imported letters describe individual DNA sites. DNA Engine does not determine whether an entire gene is missing or present in extra copies. For example, the CYP2D6 observations cannot establish a metabolizer type.",
+      "pmidNote": "NHGRI, Copy Number Variation (CNV); CPIC CYP2D6 guidelines"
     },
     {
       "id": "rare_variants",
       "category": "structural",
-      "title": "Rare and family-specific variants are not on the chip",
-      "explanation": "Arrays type common population variants. The mutation that actually runs in one family \u2014 including most pathogenic BRCA1/2 variants (thousands are known; arrays carry a handful), Lynch-syndrome genes, and familial-hypercholesterolemia LDLR variants \u2014 is usually absent. A quiet report here says NOTHING about rare familial risk.",
-      "pmidNote": "ACMG secondary-findings statements; BRCA variant databases (ClinVar)"
+      "title": "A file can miss a family-specific variant",
+      "explanation": "Consumer tests cover selected sites. A person may carry a variant that their test never examined, even in a gene shown here. If a relative has a confirmed genetic finding, a clinician can check whether testing for that specific variant is appropriate.",
+      "pmidNote": "FDA, Direct-to-Consumer Tests, negative results and test coverage"
     },
     {
       "id": "repeats",
       "category": "structural",
-      "title": "Repeat expansions cannot be measured",
-      "explanation": "Huntington (HTT CAG), fragile X (FMR1 CGG), C9orf72, and myotonic-dystrophy expansions are length mutations. Arrays cannot count repeats \u2014 no reassurance and no alarm about any of these conditions can come from this data.",
-      "pmidNote": "Repeat-expansion disorder reviews (ClinVar/GeneReviews)"
+      "title": "Repeat lengths require a dedicated test",
+      "explanation": "Some conditions involve a short DNA sequence repeated many times, as in the HTT gene. The app reads individual sites and does not count those repeats.",
+      "pmidNote": "GeneReviews, Huntington Disease, molecular genetic testing"
     },
     {
       "id": "hla",
       "category": "resolution",
-      "title": "HLA types are tagged, never typed",
-      "explanation": "Celiac DQ2.5/DQ8, HLA-B27, B*57:01, and DRB1*15:01 appear here via linkage tag SNPs. Tags have false positives and negatives; clinical HLA typing is a different technology. A negative tag lowers odds \u2014 it does not exclude the allele.",
-      "pmidNote": "Monsuur 2008 (PMID 18509540) tag-SNP validation"
+      "title": "An HLA tag is an indirect clue",
+      "explanation": "Some studies use nearby markers that often travel with a particular HLA type. That relationship varies across populations, and a tag can disagree with direct HLA typing.",
+      "pmidNote": "Monsuur 2008 (PMID 18509540), HLA tag-SNP validation"
     },
     {
       "id": "phasing",
       "category": "resolution",
-      "title": "Maternal and paternal copies are not separated",
-      "explanation": "Arrays report unphased genotypes: two heterozygous sites cannot be assigned to the same or opposite chromosomes. Compound-heterozygote and haplotype calls (TAS2R38, CYP2D6 allele pairs, HFE trans/cis) are inferences that phase-aware clinical tests would confirm or overturn.",
-      "pmidNote": "Phasing methodology literature (Browning reviews)"
+      "title": "Which changes travel together?",
+      "explanation": "When a file lists two different letters at each of two sites, it may not tell you which letters lie on the same chromosome. DNA Engine does not assign those combinations to a parent or report a clinical haplotype.",
+      "pmidNote": "NHGRI, Haplotype glossary; CPIC guidelines"
     },
     {
       "id": "denovo",
       "category": "structural",
-      "title": "De novo and somatic changes are absent",
-      "explanation": "This file is one snapshot of inherited germline variation. Mutations acquired during life (clonal hematopoiesis, tumor genetics) and new mutations not carried by either parent are outside its reach entirely.",
-      "pmidNote": "Somatic-mosaicism reviews"
+      "title": "One file cannot establish when a variant arose",
+      "explanation": "A newly arisen variant can appear in a file if the site was tested. A single person's reading cannot establish whether it arose anew or was inherited. Changes present in only some tissues also need a suitable sample and test.",
+      "pmidNote": "MedlinePlus Genetics, What is a gene variant and how do variants occur?"
     },
     {
       "id": "mt_y_depth",
       "category": "structural",
-      "title": "Mitochondrial and Y coverage is thin or absent",
-      "explanation": "Some vendors include sparse MT/Y probes, some none. Haplogroup-level ancestry, heteroplasmy, and Y-line detail need dedicated sequencing; absence of MT/Y rows in this file is a chip property, not a biological finding.",
-      "pmidNote": "Vendor chip documentation"
+      "title": "Mitochondrial and Y records depend on the file",
+      "explanation": "Some files include few or no sites from mitochondrial DNA or the Y chromosome. The app cannot use missing rows to reconstruct a maternal or paternal lineage.",
+      "pmidNote": "Vendor raw genotype data documentation"
     },
     {
       "id": "prs_scale",
       "category": "statistical",
-      "title": "Tendency panels are sketches, not clinical PRS",
-      "explanation": "The polygenic panels here use handfuls of well-replicated SNPs. Clinical polygenic risk scores use thousands to millions of variants with ancestry-matched validation \u2014 and even those explain a minority of risk for most diseases. Percentiles here are honest tendencies, never destiny.",
-      "pmidNote": "Khera 2018 (PMID 30104762) genome-wide PRS methodology"
+      "title": "A panel percentile is a comparison",
+      "explanation": "These small panels compare the available markers with a modeled reference group. A 70th percentile would describe a position in that model. It would not mean a 70% chance of a condition. Individual disease prediction requires clinical validation.",
+      "pmidNote": "NHGRI, Polygenic Risk Scores"
     },
     {
       "id": "ancestry_bias",
       "category": "statistical",
-      "title": "Most discovery cohorts were European",
-      "explanation": "The majority of GWAS participants have been of European ancestry. Effect sizes and percentiles transfer imperfectly to other ancestries \u2014 sometimes badly. Cards in this app carry per-marker transferability tags, and the ancestry-aware banners fire when this matters for your estimated mix.",
-      "pmidNote": "Martin 2019 (PMID 30926966) PRS transferability"
+      "title": "A study may fit some populations better than others",
+      "explanation": "Many genetic studies have concentrated on participants of European ancestry. The strength of an association can differ in another population. Check the study-population note beside a finding before drawing conclusions.",
+      "pmidNote": "Martin 2019 (PMID 30926966), transferability of polygenic scores"
     },
     {
       "id": "penetrance",
       "category": "statistical",
-      "title": "Risk genotypes are not diagnoses",
-      "explanation": "Even large-effect genotypes (HFE C282Y/C282Y, Factor V Leiden, APOE \u03b54/\u03b54) have incomplete penetrance \u2014 most carriers of most risk genotypes never develop the condition. Genotype sets a slope; environment, time, and luck set the curve.",
-      "pmidNote": "Penetrance epidemiology (Beutler 2002 HFE penetrance, PMID 11812557)"
+      "title": "A genetic association is only part of the picture",
+      "explanation": "People who carry the same variant can have different health outcomes. Age, other genes and environment can all matter. This report cannot diagnose a condition or rule it out.",
+      "pmidNote": "FDA, Direct-to-Consumer Tests, interpreting health risk results"
     },
     {
       "id": "array_error",
       "category": "resolution",
-      "title": "Single-marker results can simply be wrong",
-      "explanation": "Array genotyping error is real (roughly 0.1\u20130.5% per call, worse for rare alleles and indel-adjacent sites). Any single surprising result \u2014 especially a rare 'risk homozygote' \u2014 deserves clinical-grade confirmation before anyone acts on it.",
-      "pmidNote": "Array validation studies (Weedon 2021 rare-variant array error, PMID 33436824)"
+      "title": "An individual reading can be wrong",
+      "explanation": "In a study comparing chip and sequencing data, very rare variants were particularly prone to false positives. A clinician can arrange a suitable confirmation test before a result is used for a health decision.",
+      "pmidNote": "Weedon 2021 (PMID 33589468), SNP chips and rare pathogenic variants"
     },
     {
       "id": "no_expression",
       "category": "structural",
-      "title": "Gene expression, epigenetics, and environment are absent",
-      "explanation": "Methylation state, expression levels, microbiome, diet, training, and sleep \u2014 the things that actually run day-to-day biology \u2014 are not in this file. DNA is the parts list, not the running engine.",
-      "pmidNote": "Twin-study heritability reviews"
+      "title": "Sequence differs from gene activity",
+      "explanation": "Genotype files contain DNA letters. They do not measure how much RNA or protein a tissue makes, DNA methylation, vitamin levels, sleep or diet. Those questions require other measurements.",
+      "pmidNote": "NHGRI, Gene Expression glossary"
     },
     {
       "id": "drug_levels",
       "category": "resolution",
-      "title": "Pharmacogenomics here is notes, not prescriptions",
-      "explanation": "PGx cards summarize CPIC-tier associations from a consumer array: unphased, CNV-blind, rare-allele-blind. They are conversation material for a physician or pharmacist, never grounds to start, stop, or change any medication.",
-      "pmidNote": "CPIC guideline scope statements"
+      "title": "A drug-related marker needs clinical context",
+      "explanation": "The drug-response cards list sites observed in the file and coverage gaps. They cannot establish a safe dose or predict a particular reaction. Review medication questions with a prescriber or pharmacist before making a change.",
+      "pmidNote": "FDA, Direct-to-Consumer Tests, pharmacogenetic tests"
     },
     {
       "id": "sex_chrom",
       "category": "resolution",
-      "title": "X/Y interpretation is simplified",
-      "explanation": "Hemizygous male X calls, X-inactivation, and pseudoautosomal regions complicate X-linked interpretation; this app reports X-linked markers with reduced confidence and no dosage modeling.",
-      "pmidNote": "X-inactivation reviews"
+      "title": "X and Y sites need special handling",
+      "explanation": "The number of copies at an X or Y site depends on its location and a person's chromosomes. The app does not establish a chromosome diagnosis or calculate X-linked gene activity from these calls.",
+      "pmidNote": "NHGRI, Sex Chromosome glossary"
     },
     {
       "id": "build_positions",
       "category": "resolution",
-      "title": "Genome-build coordinates can disagree",
-      "explanation": "Files arrive in GRCh37 or GRCh38 coordinates. The QC tab infers the build from sentinel positions; a mixed or misdeclared build shifts positions, not genotypes \u2014 rsID matching keeps interpretation stable, but position displays may be off for a mismatched build.",
-      "pmidNote": "Genome Reference Consortium build documentation"
+      "title": "Genome coordinates depend on the reference map",
+      "explanation": "The same site can have a different numbered position on the GRCh37 and GRCh38 reference maps. File Quality compares selected positions with both maps. If that check is uncertain, look up the reference build before comparing coordinates between files.",
+      "pmidNote": "Genome Reference Consortium, human reference assembly documentation"
     },
     {
       "id": "dec2_cyp2a6_hla1502",
       "category": "structural",
-      "title": "Deliberately excluded calls",
-      "explanation": "DEC2/BHLHE41 short-sleep variants (too rare, not on chips), full CYP2A6 status (deletion/duplication-dominated), and HLA-B*15:02 (no reliable array tag across ancestries) are deliberately NOT called in this app. Their absence is a refusal, not an oversight.",
-      "pmidNote": "Generator SKIPPED block; CPIC carbamazepine guideline for B*15:02 context"
+      "title": "Some results are deliberately withheld",
+      "explanation": "DNA Engine does not call a BHLHE41 short-sleep trait, a complete CYP2A6 profile or an HLA-B*15:02 type. These require information that the app cannot establish from its selected markers.",
+      "pmidNote": "DNA Engine catalog scope; CPIC HLA and carbamazepine guideline"
     },
     {
       "id": "fine_scale_ancestry",
       "category": "statistical",
-      "title": "Fine-scale ancestry is a signal, not a passport",
-      "explanation": "Continental admixture estimates are robust; within-continent estimates are not. Intra-European differentiation is tiny (Fst ~0.001-0.01), so sub-continental percentages carry +/-10-15 point uncertainty at best, recent admixture blurs them further, and reference panels (1000 Genomes, gnomAD) are convenience samples, not censuses of any people. No result here says what anyone 'is' \u2014 ancestry composition is not nationality, ethnicity, religion, or identity.",
-      "pmidNote": "Novembre 2008 (PMID 18758442) genes-mirror-geography; intra-European Fst literature"
+      "title": "An ancestry estimate depends on its reference groups",
+      "explanation": "Percentages describe resemblance to the populations represented in the model. Similar reference groups can be hard to distinguish, and changing the sites or samples can change the estimate. A percentage cannot establish nationality or membership in a community.",
+      "pmidNote": "NHGRI, Use of Population Descriptors in Genomics; Novembre 2008 (PMID 18758442)"
     }
   ],
+  "geneGuides": {
+    "ABCA1": {
+      "geneID": 19,
+      "officialName": "ATP binding cassette subfamily A member 1",
+      "role": "Cells use this transporter to move cholesterol and other fats onto a carrier protein. This is one of the first steps in assembling HDL particles."
+    },
+    "ABCB1": {
+      "geneID": 5243,
+      "officialName": "ATP binding cassette subfamily B member 1",
+      "role": "This protein uses energy to pump certain substances, including some medicines, out of cells. Movement across a cell boundary can affect where those substances travel."
+    },
+    "ABCC2": {
+      "geneID": 1244,
+      "officialName": "ATP binding cassette subfamily C member 2",
+      "role": "Liver cells use this transporter to move processed substances into bile. Its cargo includes a water-soluble form of bilirubin, the yellow pigment left after red blood cells break down."
+    },
+    "ABCG2": {
+      "geneID": 9429,
+      "officialName": "ATP binding cassette subfamily G member 2 (JR blood group)",
+      "role": "This pump moves a range of substances across cell membranes. Its cargo includes urate, a product of the breakdown of building blocks of DNA."
+    },
+    "ABCG8": {
+      "geneID": 64241,
+      "officialName": "ATP binding cassette subfamily G member 8",
+      "role": "This protein works with ABCG5 to move sterols, including cholesterol, out of cells. The pair helps control which sterols are absorbed from food or released into bile."
+    },
+    "ABO": {
+      "geneID": 28,
+      "officialName": "ABO, alpha 1-3-N-acetylgalactosaminyltransferase and alpha 1-3-galactosyltransferase",
+      "role": "This gene can encode an enzyme that adds a finishing sugar to molecules on the surface of red blood cells. Those sugar patterns help define the ABO blood groups. A transfusion requires clinical blood typing."
+    },
+    "ACE": {
+      "geneID": 1636,
+      "officialName": "angiotensin I converting enzyme",
+      "role": "This enzyme makes angiotensin II, a signal that helps narrow blood vessels. It also breaks down bradykinin, a signal that can widen them."
+    },
+    "ADH1B": {
+      "geneID": 125,
+      "officialName": "alcohol dehydrogenase 1B (class I), beta polypeptide",
+      "role": "This enzyme carries out an early step in alcohol breakdown. It changes ethanol into acetaldehyde, which a different enzyme then processes."
+    },
+    "ADIPOQ": {
+      "geneID": 9370,
+      "officialName": "adiponectin, C1Q and collagen domain containing",
+      "role": "Fat cells release a signaling protein called adiponectin. It helps other tissues regulate how they use fats and respond to insulin."
+    },
+    "ADRB2": {
+      "geneID": 154,
+      "officialName": "adrenoceptor beta 2",
+      "role": "This receptor lets cells respond to chemical signals such as adrenaline. In airway muscle, activating the receptor can help the muscle relax."
+    },
+    "AGT": {
+      "geneID": 183,
+      "officialName": "angiotensinogen",
+      "role": "The liver releases angiotensinogen, the starting material for a series of signals that regulate blood pressure and salt balance."
+    },
+    "APOA2": {
+      "geneID": 336,
+      "officialName": "apolipoprotein A2",
+      "role": "Apolipoprotein A-II is one of the proteins carried on HDL particles. These particles transport fats through the bloodstream."
+    },
+    "APOA5": {
+      "geneID": 116519,
+      "officialName": "apolipoprotein A5",
+      "role": "This protein helps regulate triglycerides, a form of fat carried in the blood. A blood lipid test measures triglyceride levels directly."
+    },
+    "APOB": {
+      "geneID": 338,
+      "officialName": "apolipoprotein B",
+      "role": "This protein forms part of the structure of particles that carry cholesterol and triglycerides. One form also lets LDL particles bind to receptors on cells."
+    },
+    "APOC3": {
+      "geneID": 345,
+      "officialName": "apolipoprotein C3",
+      "role": "This protein rides on particles carrying fats in blood and can slow the breakdown of their triglycerides."
+    },
+    "APOE": {
+      "geneID": 348,
+      "officialName": "apolipoprotein E",
+      "role": "This protein helps cells recognize and take up particles carrying fats. It is one component of a larger transport system."
+    },
+    "ATP2B1": {
+      "geneID": 490,
+      "officialName": "ATPase plasma membrane Ca2+ transporting 1",
+      "role": "This pump uses energy to move calcium out of cells. It helps restore the low calcium level inside a cell after calcium has carried a signal."
+    },
+    "BDNF": {
+      "geneID": 627,
+      "officialName": "brain derived neurotrophic factor",
+      "role": "This gene makes a signaling protein that helps nerve cells survive and grow. Its effects depend on where and when the protein is active."
+    },
+    "BHMT": {
+      "geneID": 635,
+      "officialName": "betaine--homocysteine S-methyltransferase",
+      "role": "This enzyme uses betaine to help turn homocysteine into methionine, an amino acid used to make proteins."
+    },
+    "CACNA1C": {
+      "geneID": 775,
+      "officialName": "calcium voltage-gated channel subunit alpha1 C",
+      "role": "This gene supplies the pore of a calcium channel. The channel opens in response to a change in electrical charge, allowing calcium to enter the cell."
+    },
+    "CBS": {
+      "geneID": 875,
+      "officialName": "cystathionine beta-synthase",
+      "role": "This enzyme helps convert homocysteine into cystathionine. That reaction connects the recycling of methionine to the production of another amino acid, cysteine."
+    },
+    "CETP": {
+      "geneID": 1071,
+      "officialName": "cholesteryl ester transfer protein",
+      "role": "This protein helps move a stored form of cholesterol between HDL and other particles circulating in blood."
+    },
+    "CHDH": {
+      "geneID": 55349,
+      "officialName": "choline dehydrogenase",
+      "role": "This enzyme changes choline into betaine aldehyde. It is an early step in one of several ways the body uses choline."
+    },
+    "CLOCK": {
+      "geneID": 9575,
+      "officialName": "clock circadian regulator",
+      "role": "This protein works with a partner to switch on genes involved in daily rhythms. Its activity is one part of the feedback loop behind the body clock."
+    },
+    "COL5A1": {
+      "geneID": 1289,
+      "officialName": "collagen type V alpha 1 chain",
+      "role": "This gene makes one chain of type V collagen. The chains assemble into fibers that help organize connective tissues."
+    },
+    "COMT": {
+      "geneID": 1312,
+      "officialName": "catechol-O-methyltransferase",
+      "role": "This enzyme adds a small chemical group to substances including dopamine and adrenaline. That step helps the body process these signaling molecules."
+    },
+    "CRHR1": {
+      "geneID": 1394,
+      "officialName": "corticotropin releasing hormone receptor 1",
+      "role": "This receptor receives a hormone signal involved in the body's stress response. The response also involves the brain, the pituitary gland and the adrenal glands."
+    },
+    "CTLA4": {
+      "geneID": 1493,
+      "officialName": "cytotoxic T-lymphocyte associated protein 4",
+      "role": "This protein helps put a brake on the activation of T cells, a type of immune cell."
+    },
+    "CYP1A2": {
+      "geneID": 1544,
+      "officialName": "cytochrome P450 family 1 subfamily A member 2",
+      "role": "This enzyme helps process caffeine and some medicines. A DNA letter at one site cannot measure how quickly a particular drink or medicine clears from the body."
+    },
+    "CYP2B6": {
+      "geneID": 1555,
+      "officialName": "cytochrome P450 family 2 subfamily B member 6",
+      "role": "This enzyme chemically changes certain medicines, including the anticancer medicine cyclophosphamide. The chemical change can be one step among several in processing a drug."
+    },
+    "CYP2C19": {
+      "geneID": 1557,
+      "officialName": "cytochrome P450 family 2 subfamily C member 19",
+      "role": "This enzyme processes several medicines, including omeprazole. A clinical interpretation requires knowing which variants were tested and the medicine being considered."
+    },
+    "CYP2C9": {
+      "geneID": 1559,
+      "officialName": "cytochrome P450 family 2 subfamily C member 9",
+      "role": "This enzyme helps process substances including ibuprofen and one form of warfarin. Drug dosing also depends on information beyond the sequence at one site."
+    },
+    "CYP2D6": {
+      "geneID": 1565,
+      "officialName": "cytochrome P450 family 2 subfamily D member 6 (gene/pseudogene)",
+      "role": "This enzyme helps process several classes of medicines. People can have differing numbers of gene copies, which a simple pair of reported DNA letters cannot resolve."
+    },
+    "CYP3A4": {
+      "geneID": 1576,
+      "officialName": "cytochrome P450 family 3 subfamily A member 4",
+      "role": "This enzyme changes the chemical structure of many medicines. It also processes molecules made by the body, including some steroid hormones."
+    },
+    "CYP3A5": {
+      "geneID": 1577,
+      "officialName": "cytochrome P450 family 3 subfamily A member 5",
+      "role": "This enzyme processes certain medicines as well as steroid hormones such as testosterone and progesterone."
+    },
+    "DNMT3A": {
+      "geneID": 1788,
+      "officialName": "DNA methyltransferase 3 alpha",
+      "role": "This enzyme places methyl groups on DNA. These chemical marks are one way cells regulate which genes are active."
+    },
+    "DNMT3B": {
+      "geneID": 1789,
+      "officialName": "DNA methyltransferase 3 beta",
+      "role": "This enzyme helps establish patterns of chemical marks on DNA. Reading a DNA sequence and measuring those marks require different kinds of data."
+    },
+    "DPYD": {
+      "geneID": 1806,
+      "officialName": "dihydropyrimidine dehydrogenase",
+      "role": "This enzyme starts the breakdown of certain bases used in genetic material. It also processes some cancer medicines, giving this pathway a role in clinical drug testing."
+    },
+    "DRD2": {
+      "geneID": 1813,
+      "officialName": "dopamine receptor D2",
+      "role": "This gene makes a receptor that responds to dopamine. A receptor helps a cell respond to a signal from another cell."
+    },
+    "DRD3": {
+      "geneID": 1814,
+      "officialName": "dopamine receptor D3",
+      "role": "This dopamine receptor is found in parts of the brain. Several different receptors can respond to the same messenger, with different effects inside the receiving cell."
+    },
+    "F11": {
+      "geneID": 2160,
+      "officialName": "coagulation factor XI",
+      "role": "Factor XI circulates in an inactive form. Once activated, it helps pass a signal along the chain of reactions that forms a blood clot."
+    },
+    "F13A1": {
+      "geneID": 2162,
+      "officialName": "coagulation factor XIII A chain",
+      "role": "This gene supplies the active part of factor XIII. It helps stabilize a clot by joining strands of fibrin together."
+    },
+    "F2": {
+      "geneID": 2147,
+      "officialName": "coagulation factor II, thrombin",
+      "role": "This gene makes prothrombin. When activated as thrombin, it helps convert soluble fibrinogen into the fibrin mesh of a blood clot."
+    },
+    "F5": {
+      "geneID": 2153,
+      "officialName": "coagulation factor V",
+      "role": "This gene makes factor V, a helper protein in clotting. Its activated form helps another protein generate thrombin."
+    },
+    "F7": {
+      "geneID": 2155,
+      "officialName": "coagulation factor VII",
+      "role": "Factor VII takes part in the early response to tissue injury. It works with tissue factor to start a chain of clotting reactions."
+    },
+    "FAAH": {
+      "geneID": 2166,
+      "officialName": "fatty acid amide hydrolase",
+      "role": "This enzyme breaks down fatty molecules that act as signals, including anandamide. Breaking down a messenger helps limit the duration of its signal."
+    },
+    "FADS1": {
+      "geneID": 3992,
+      "officialName": "fatty acid desaturase 1",
+      "role": "This enzyme adds a double bond to certain fatty acids. The position of that bond helps distinguish its products from those made by related enzymes."
+    },
+    "FADS2": {
+      "geneID": 9415,
+      "officialName": "fatty acid desaturase 2",
+      "role": "This enzyme helps convert certain dietary fatty acids into other unsaturated fats. It works at different steps of the pathway from FADS1."
+    },
+    "FGB": {
+      "geneID": 2244,
+      "officialName": "fibrinogen beta chain",
+      "role": "This gene supplies the beta chain of fibrinogen, a protein dissolved in blood. When a clot forms, fibrinogen is converted into strands of fibrin."
+    },
+    "FGG": {
+      "geneID": 2266,
+      "officialName": "fibrinogen gamma chain",
+      "role": "This gene supplies the gamma chain of fibrinogen. Together with the alpha and beta chains, it forms the starting material for a clot's fibrin mesh."
+    },
+    "FKBP5": {
+      "geneID": 2289,
+      "officialName": "FKBP prolyl isomerase 5",
+      "role": "This gene makes a helper protein that binds other proteins and influences how they fold. It works with protein complexes that receive hormone signals."
+    },
+    "FOLH1": {
+      "geneID": 2346,
+      "officialName": "folate hydrolase 1",
+      "role": "This enzyme removes glutamate units from certain molecules, including forms of folate found in food. It acts on different substances in different tissues."
+    },
+    "FUT2": {
+      "geneID": 2524,
+      "officialName": "fucosyltransferase 2 (H blood group)",
+      "role": "This enzyme helps build sugar patterns found in body secretions. Those patterns are related to the ABO blood group molecules found on red cells."
+    },
+    "GC": {
+      "geneID": 2638,
+      "officialName": "GC vitamin D binding protein",
+      "role": "This protein binds vitamin D and its related compounds and carries them in blood. A genotype at this gene is a different measurement from a blood vitamin D level."
+    },
+    "GCKR": {
+      "geneID": 2646,
+      "officialName": "glucokinase regulator",
+      "role": "This protein binds glucokinase and can temporarily hold it in an inactive form. In the liver, that helps regulate the first steps of using glucose."
+    },
+    "GDF5": {
+      "geneID": 8200,
+      "officialName": "growth differentiation factor 5",
+      "role": "This signaling protein helps guide the development of tissues including cartilage and joints."
+    },
+    "GSTP1": {
+      "geneID": 2950,
+      "officialName": "glutathione S-transferase pi 1",
+      "role": "This enzyme can attach glutathione, a small molecule made in cells, to other chemicals. This is one way cells process reactive substances."
+    },
+    "HFE": {
+      "geneID": 3077,
+      "officialName": "homeostatic iron regulator",
+      "role": "This protein helps the body regulate iron absorption. It interacts with part of the system that binds and transports iron."
+    },
+    "HTR1A": {
+      "geneID": 3350,
+      "officialName": "5-hydroxytryptamine receptor 1A",
+      "role": "This gene makes one kind of receptor for serotonin. It determines how a receiving cell can respond to a serotonin signal."
+    },
+    "HTR2A": {
+      "geneID": 3356,
+      "officialName": "5-hydroxytryptamine receptor 2A",
+      "role": "This gene makes another type of serotonin receptor. The same messenger can produce different cellular responses depending on which receptor receives it."
+    },
+    "IL1B": {
+      "geneID": 3553,
+      "officialName": "interleukin 1 beta",
+      "role": "This gene makes a precursor of interleukin-1 beta, a signal that helps coordinate inflammation. The precursor must be processed before it can act."
+    },
+    "LDLR": {
+      "geneID": 3949,
+      "officialName": "low density lipoprotein receptor",
+      "role": "This receptor catches LDL particles at the surface of a cell and brings them inside. That is one way the body clears LDL from circulation."
+    },
+    "LIPC": {
+      "geneID": 3990,
+      "officialName": "lipase C, hepatic type",
+      "role": "This gene makes hepatic lipase. The enzyme breaks down fats in circulating particles and helps reshape those particles."
+    },
+    "LPA": {
+      "geneID": 4018,
+      "officialName": "lipoprotein(a)",
+      "role": "This gene makes apolipoprotein(a), a protein attached to a cholesterol-carrying particle called lipoprotein(a). A laboratory test measures how much of that particle is in blood."
+    },
+    "LPL": {
+      "geneID": 4023,
+      "officialName": "lipoprotein lipase",
+      "role": "This enzyme helps release fatty acids from triglycerides carried through blood. Tissues can then use the released fatty acids."
+    },
+    "MAOA": {
+      "geneID": 4128,
+      "officialName": "monoamine oxidase A",
+      "role": "This enzyme helps break down small chemical messengers, including serotonin and dopamine. A single DNA marker cannot describe a person's behavior."
+    },
+    "MC1R": {
+      "geneID": 4157,
+      "officialName": "melanocortin 1 receptor",
+      "role": "This receptor helps pigment-producing cells respond to a hormone signal. The signal influences the balance of the pigments those cells make."
+    },
+    "MTHFD1": {
+      "geneID": 4522,
+      "officialName": "methylenetetrahydrofolate dehydrogenase, cyclohydrolase and formyltetrahydrofolate synthetase 1",
+      "role": "This enzyme carries out several reactions involving folate. Those reactions supply small chemical units that cells use to build DNA components."
+    },
+    "MTHFR": {
+      "geneID": 4524,
+      "officialName": "methylenetetrahydrofolate reductase",
+      "role": "This enzyme makes a form of folate used in recycling homocysteine to methionine. A letter change at one site does not measure folate levels in blood."
+    },
+    "MTHFS": {
+      "geneID": 10588,
+      "officialName": "methenyltetrahydrofolate synthetase",
+      "role": "This enzyme converts one form of folate into another, allowing it to enter reactions involved in making DNA building blocks."
+    },
+    "MTNR1B": {
+      "geneID": 4544,
+      "officialName": "melatonin receptor 1B",
+      "role": "This receptor lets cells receive a signal from melatonin, a hormone involved in daily rhythms."
+    },
+    "MTR": {
+      "geneID": 4548,
+      "officialName": "5-methyltetrahydrofolate-homocysteine methyltransferase",
+      "role": "This enzyme uses a form of vitamin B12 to transfer a chemical group from folate to homocysteine. The resulting molecule is methionine."
+    },
+    "MTRR": {
+      "geneID": 4552,
+      "officialName": "5-methyltetrahydrofolate-homocysteine methyltransferase reductase",
+      "role": "This enzyme helps return methionine synthase to its active state so that it can continue recycling homocysteine into methionine."
+    },
+    "NAT2": {
+      "geneID": 10,
+      "officialName": "N-acetyltransferase 2",
+      "role": "This enzyme adds a small chemical group to particular drugs and other compounds. Depending on the compound, this processing can either activate or deactivate it."
+    },
+    "NOD2": {
+      "geneID": 64127,
+      "officialName": "nucleotide binding oligomerization domain containing 2",
+      "role": "This protein helps certain cells detect a component of bacterial cell walls and signal an immune response."
+    },
+    "NOS3": {
+      "geneID": 4846,
+      "officialName": "nitric oxide synthase 3",
+      "role": "This enzyme makes nitric oxide in the cells that line blood vessels. Nitric oxide acts as a short-range signal that helps regulate vessel relaxation."
+    },
+    "NPPA": {
+      "geneID": 4878,
+      "officialName": "natriuretic peptide A",
+      "role": "This gene makes the precursor of a hormone involved in salt and water balance. Its signals help the body regulate fluid volume."
+    },
+    "NR3C1": {
+      "geneID": 2908,
+      "officialName": "nuclear receptor subfamily 3 group C member 1",
+      "role": "This receptor binds hormones such as cortisol. The activated receptor can change which genes a cell reads."
+    },
+    "NUDT15": {
+      "geneID": 55270,
+      "officialName": "nudix hydrolase 15",
+      "role": "This enzyme helps break down certain nucleotide molecules. Some thiopurine medicines form related molecules inside cells, which is why the gene is studied in drug response."
+    },
+    "OCA2": {
+      "geneID": 4948,
+      "officialName": "OCA2 melanosomal transmembrane protein",
+      "role": "This protein helps maintain conditions inside pigment-producing structures in cells. Those conditions influence how melanin is made."
+    },
+    "OXTR": {
+      "geneID": 5021,
+      "officialName": "oxytocin receptor",
+      "role": "This receptor allows cells to respond to the hormone oxytocin. A marker at this gene cannot measure a person's social behavior."
+    },
+    "PCSK9": {
+      "geneID": 255738,
+      "officialName": "proprotein convertase subtilisin/kexin type 9",
+      "role": "This protein helps control how many LDL receptors are available on a cell's surface. Those receptors remove LDL particles from blood."
+    },
+    "PEMT": {
+      "geneID": 10400,
+      "officialName": "phosphatidylethanolamine N-methyltransferase",
+      "role": "This enzyme helps make phosphatidylcholine in the liver. Phosphatidylcholine is a fat-based molecule used to build cell membranes."
+    },
+    "PER3": {
+      "geneID": 8863,
+      "officialName": "period circadian regulator 3",
+      "role": "This gene is part of the system that keeps roughly 24-hour rhythms in the body. One marker does not establish a person's sleep schedule or sleep needs."
+    },
+    "PON1": {
+      "geneID": 5444,
+      "officialName": "paraoxonase 1",
+      "role": "This enzyme circulates with HDL particles and can break chemical bonds in several kinds of molecules."
+    },
+    "PPARA": {
+      "geneID": 5465,
+      "officialName": "peroxisome proliferator activated receptor alpha",
+      "role": "This receptor changes the activity of genes involved in the use and breakdown of fats. It helps cells adjust how they handle these fuels."
+    },
+    "SERPINA1": {
+      "geneID": 5265,
+      "officialName": "serpin family A member 1",
+      "role": "This gene makes alpha-1 antitrypsin, a protein that limits the action of certain protein-cutting enzymes. This helps protect tissues including the lungs."
+    },
+    "SHMT1": {
+      "geneID": 6470,
+      "officialName": "serine hydroxymethyltransferase 1",
+      "role": "This enzyme helps convert serine into glycine while transferring a small chemical unit to folate. Cells can use that unit to build DNA components."
+    },
+    "SLC44A1": {
+      "geneID": 23446,
+      "officialName": "solute carrier family 44 member 1",
+      "role": "This transporter moves choline across membranes. Cells use choline as a building block for certain fats in their membranes."
+    },
+    "SLC45A2": {
+      "geneID": 51151,
+      "officialName": "solute carrier family 45 member 2",
+      "role": "This transporter helps regulate the production of melanin, the pigment made in specialized structures inside pigment cells."
+    },
+    "SLC6A4": {
+      "geneID": 6532,
+      "officialName": "solute carrier family 6 member 4",
+      "role": "This transporter moves serotonin back into the cell that released it. That helps clear the signal from the gap between nerve cells."
+    },
+    "SLCO1B1": {
+      "geneID": 10599,
+      "officialName": "solute carrier organic anion transporter family member 1B1",
+      "role": "This transporter helps liver cells take up substances from blood, including bilirubin and some medicines in the statin family."
+    },
+    "TAS2R38": {
+      "geneID": 5726,
+      "officialName": "taste 2 receptor member 38",
+      "role": "This receptor responds to certain bitter compounds, including some found in cabbage-family plants. Taste also involves other receptors and sensory signals."
+    },
+    "TCF7L2": {
+      "geneID": 6934,
+      "officialName": "transcription factor 7 like 2",
+      "role": "This protein helps regulate which genes are active in response to a signal called Wnt. Researchers also study its role in blood glucose regulation."
+    },
+    "TMPRSS6": {
+      "geneID": 164656,
+      "officialName": "transmembrane serine protease 6",
+      "role": "This gene makes a protein-cutting enzyme found on cell surfaces. It helps regulate the body's handling of iron."
+    },
+    "TNF": {
+      "geneID": 7124,
+      "officialName": "tumor necrosis factor",
+      "role": "This gene makes a messenger that helps immune cells communicate during inflammation. A genotype here does not measure current inflammation."
+    },
+    "TPH1": {
+      "geneID": 7166,
+      "officialName": "tryptophan hydroxylase 1",
+      "role": "This enzyme carries out an early step in the production of serotonin. It acts on the amino acid tryptophan."
+    },
+    "TPMT": {
+      "geneID": 7172,
+      "officialName": "thiopurine S-methyltransferase",
+      "role": "This enzyme attaches a chemical group to thiopurines, a class of medicines. A clinical drug assessment considers more than one consumer DNA observation."
+    },
+    "TYR": {
+      "geneID": 7299,
+      "officialName": "tyrosinase",
+      "role": "This enzyme helps carry out early reactions in making melanin. Copper is needed for the enzyme to work."
+    },
+    "TYRP1": {
+      "geneID": 7306,
+      "officialName": "tyrosinase related protein 1",
+      "role": "This protein works inside the structures where cells make melanin. It is part of the same pigment-making system as tyrosinase."
+    },
+    "UGT1A1": {
+      "geneID": 54658,
+      "officialName": "UDP glucuronosyltransferase family 1 member A1",
+      "role": "This enzyme attaches a sugar-related molecule to bilirubin. That makes bilirubin easier for the body to remove."
+    },
+    "VDR": {
+      "geneID": 7421,
+      "officialName": "vitamin D receptor",
+      "role": "This receptor binds the active form of vitamin D and helps control which genes a cell reads in response."
+    },
+    "VKORC1": {
+      "geneID": 79001,
+      "officialName": "vitamin K epoxide reductase complex subunit 1",
+      "role": "This enzyme recycles vitamin K into an active form. Several proteins involved in blood clotting rely on that vitamin K cycle."
+    }
+  },
   "demo": {
     "rs429358": "C/T",
     "rs7412": "C/C",

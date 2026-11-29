@@ -19,7 +19,7 @@ struct PrivateWorkspaceSettingsView: View {
                     }
                 }
 
-                Text("Auto-clear removes parsed variants and reports from this process. It does not delete the encrypted workspace, so you can reopen it later.")
+                Text("Auto-clear releases results from memory. An encrypted workspace can be reopened on this Mac. The app excludes its workspace folder from system backups.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -39,7 +39,7 @@ struct PrivateWorkspaceSettingsView: View {
             }
 
             Section("Product boundary") {
-                Text("Private local product. No cloud account, telemetry, updater, or public repository is required. Scientific panels are research observations, not diagnoses, dosing instructions, or validated kinship calls.")
+                Text("Analysis runs inside a macOS sandbox with network connections disabled. Erase covers the current app workspace. Original imports, earlier backups and copies you move elsewhere are yours to manage.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

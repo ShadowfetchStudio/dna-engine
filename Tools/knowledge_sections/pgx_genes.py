@@ -60,7 +60,7 @@ PGX_GENES = [
         "wildActivity": 1.0,
         "phenotypeBands": bands((0.5, "poor"), (1.75, "intermediate"), (2.25, "normal"), (2.75, "rapid"), (99, "ultrarapid")),
         "undetectable": ["*4–*8 rare no-function alleles", "promoter rearrangements"],
-        "chipLimitations": "What this array cannot detect: rare CYP2C19 no-function alleles (*4–*8) — a 'normal' call is a lower-bound estimate from the three common sites.",
+        "chipLimitations": "This catalog checks selected CYP2C19 sites. Other variants can affect the gene, so a file with the common letters at these sites does not establish a metabolizer type.",
         "drugs": [
             drug("Clopidogrel", "Plavix", "Cardiology & Clotting", "CYP2C19", "Level 1A",
                  ["rs4244285", "rs4986893", "rs12248560"],
@@ -102,7 +102,7 @@ PGX_GENES = [
         "wildActivity": 1.0,
         "phenotypeBands": bands((0.5, "poor"), (1.5, "intermediate"), (99, "normal")),
         "undetectable": ["*6 frameshift (unreliable on arrays)", "*11/*13 rare alleles", "promoter variants"],
-        "chipLimitations": "What this array cannot detect: CYP2C9*6 and other rare alleles — African-ancestry dose sensitivity can be under-called; clinical genotyping panels cover more.",
+        "chipLimitations": "Some CYP2C9 changes, including deletions of individual DNA letters, fall outside the sites interpreted here. These observations cannot establish dose sensitivity.",
         "drugs": [
             drug("Warfarin", "Coumadin, Jantoven", "Cardiology & Clotting", "CYP2C9 / VKORC1", "Level 1A",
                  ["rs1799853", "rs1057910", "rs9923231"],
@@ -127,7 +127,7 @@ PGX_GENES = [
         "wildActivity": 1.0,
         "phenotypeBands": bands((0.5, "poor"), (1.5, "intermediate"), (99, "normal")),
         "undetectable": ["rare coding warfarin-resistance mutations (e.g. D36Y)"],
-        "chipLimitations": "What this array cannot detect: rare VKORC1 coding mutations that cause warfarin RESISTANCE — this call covers the common promoter sensitivity axis only.",
+        "chipLimitations": "The catalog includes a common regulatory marker. It does not assess all changes in the gene or establish a response to warfarin.",
         "drugs": [],
     },
     {
@@ -140,7 +140,7 @@ PGX_GENES = [
         "wildActivity": 1.0,
         "phenotypeBands": bands((0.125, "poor"), (1.0, "intermediate"), (2.25, "normal"), (99, "ultrarapid")),
         "undetectable": ["*5 whole-gene deletion", "gene duplications (UM status)", "*3/*6 indel nulls (unreliable on arrays)"],
-        "chipLimitations": "What this array cannot detect: CYP2D6 *5 deletion and duplications — PM/UM calls are lower-bound estimates.",
+        "chipLimitations": "The app does not count CYP2D6 copies, identify whole-gene deletions or resolve complex rearrangements. It cannot establish a metabolizer type.",
         "drugs": [
             drug("Codeine & Tramadol", "Tylenol #3, Ultram", "Pain & Neurology", "CYP2D6", "Level 1A",
                  ["rs3892097", "rs1065852"],
@@ -174,7 +174,7 @@ PGX_GENES = [
         "wildActivity": 1.0,
         "phenotypeBands": bands((0.5, "poor"), (1.5, "intermediate"), (99, "normal")),
         "undetectable": ["*15/*17 haplotype phasing", "rare decreased-function alleles"],
-        "chipLimitations": "What this array cannot detect: full SLCO1B1 haplotypes — the *5 site alone distinguishes normal/decreased/poor OATP1B1 function classes.",
+        "chipLimitations": "One SLCO1B1 marker cannot resolve which changes occur together on each gene copy or identify every variant that affects transport. The app does not assign a transporter function class.",
         "drugs": [
             drug("Simvastatin & Atorvastatin", "Zocor, Lipitor", "Statins & Lipids", "SLCO1B1", "Level 1A",
                  ["rs4149056"],
@@ -196,7 +196,7 @@ PGX_GENES = [
         "wildActivity": 1.0,
         "phenotypeBands": bands((0.5, "poor"), (1.5, "intermediate"), (99, "normal")),
         "undetectable": ["rare deleterious DPYD variants outside the four tested", "phasing of multi-variant carriers"],
-        "chipLimitations": "What this array cannot detect: rare DPYD variants beyond the four CPIC-tier sites — clinical DPYD panels are broader before fluoropyrimidine therapy.",
+        "chipLimitations": "Only selected DPYD sites are checked. Even when readings are available at all listed sites, other variants and enzyme activity remain unknown.",
         "drugs": [
             drug("5-Fluorouracil & Capecitabine", "Adrucil, Xeloda", "Oncology & Chemotherapy", "DPYD", "Level 1A",
                  ["rs3918290", "rs55886062", "rs67376798", "rs75017182"],
@@ -216,7 +216,7 @@ PGX_GENES = [
         "wildActivity": 1.0,
         "phenotypeBands": bands((0.5, "poor"), (1.5, "intermediate"), (99, "normal")),
         "undetectable": ["*2 (rs1800462) on some chip versions", "rare TPMT alleles"],
-        "chipLimitations": "What this array cannot detect: TPMT*2 and rare alleles — combine with NUDT15 for the full thiopurine picture; enzymatic TPMT testing also exists.",
+        "chipLimitations": "Coverage differs between test versions, and some TPMT changes may be missing. These DNA letters do not measure the activity of the enzyme.",
         "drugs": [
             drug("Azathioprine & 6-Mercaptopurine", "Imuran, Purinethol", "Immunology & Transplants", "TPMT", "Level 1A",
                  ["rs1800460", "rs1142345"],
@@ -235,7 +235,7 @@ PGX_GENES = [
         "wildActivity": 1.0,
         "phenotypeBands": bands((0.5, "poor"), (1.5, "intermediate"), (99, "normal")),
         "undetectable": ["NUDT15 *3 subtypes and rare frameshift alleles"],
-        "chipLimitations": "What this array cannot detect: rare NUDT15 alleles beyond R139C — East-Asian and Hispanic ancestry carry most of the burden at this one site, but not all of it.",
+        "chipLimitations": "The catalog reads selected NUDT15 sites. It cannot rule out other variants, including insertions and deletions, or establish a medicine dose.",
         "drugs": [
             drug("Thiopurines (NUDT15 axis)", "Imuran, Purinethol, Tabloid", "Immunology & Transplants", "NUDT15", "Level 1A",
                  ["rs116855232"],
@@ -255,7 +255,7 @@ PGX_GENES = [
         "wildActivity": 1.0,
         "phenotypeBands": bands((1.0, "poor"), (1.5, "intermediate"), (99, "normal")),
         "undetectable": ["true *28 TA-repeat length (tagged, not measured)", "*36/*37 repeat variants"],
-        "chipLimitations": "What this array cannot detect: the actual UGT1A1 TA-repeat — rs887829 tags it well in Europeans, less well elsewhere; *6 covers the East-Asian axis.",
+        "chipLimitations": "A nearby marker offers indirect evidence about a repeated segment of UGT1A1. The app does not measure the actual repeat length.",
         "drugs": [
             drug("Irinotecan", "Camptosar", "Oncology & Chemotherapy", "UGT1A1", "Level 1A",
                  ["rs887829", "rs4148323"],
@@ -272,7 +272,7 @@ PGX_GENES = [
         "wildActivity": 1.0,
         "phenotypeBands": bands((1.5, "poor"), (99, "normal")),
         "undetectable": ["actual HLA-B*57:01 typing — this is a linkage tag, not the allele"],
-        "chipLimitations": "What this array cannot detect: true HLA-B*57:01 status — the HCP5 tag has rare false negatives/positives; clinical HLA typing confirms before abacavir.",
+        "chipLimitations": "The HCP5 marker is near HLA-B. It cannot confirm or rule out HLA-B*57:01. A clinical HLA typing test directly addresses that question.",
         "drugs": [
             drug("Abacavir", "Ziagen, Epzicom", "Immunology & Transplants", "HLA-B*5701", "Level 1A",
                  ["rs2395029"],
@@ -293,7 +293,7 @@ PGX_GENES = [
         "wildActivity": 0.0,
         "phenotypeBands": bands((0.5, "normal"), (1.5, "rapid"), (99, "ultrarapid")),
         "undetectable": ["*1 vs *6/*7 phasing (unphased array inference)", "rare expressor alleles"],
-        "chipLimitations": "What this array cannot detect: haplotype phase — an apparent expressor allele could sit on a *6/*7-inactivated copy; clinical genotyping resolves it for transplant dosing.",
+        "chipLimitations": "The file may leave out variants, and letters at different sites are not assigned to individual copies of CYP3A5. No expression or dose classification is made.",
         "drugs": [
             drug("Tacrolimus", "Prograf", "Immunology & Transplants", "CYP3A5", "Level 1A",
                  ["rs776746"],
@@ -312,7 +312,7 @@ PGX_GENES = [
         "wildActivity": 1.0,
         "phenotypeBands": bands((1.0, "poor"), (1.5, "intermediate"), (99, "normal")),
         "undetectable": ["rare ABCG2 null alleles", "V12M modifier context"],
-        "chipLimitations": "What this array cannot detect: rare ABCG2 loss alleles — Q141K carries most of the common signal for rosuvastatin exposure and urate.",
+        "chipLimitations": "The catalog covers selected ABCG2 variation. A reading here cannot establish how much transporter protein is present or how an individual will handle a medicine.",
         "drugs": [
             drug("Rosuvastatin", "Crestor", "Statins & Lipids", "ABCG2", "Level 1A",
                  ["rs2231142"],
@@ -331,7 +331,7 @@ PGX_GENES = [
         "wildActivity": 1.0,
         "phenotypeBands": bands((0.5, "poor"), (1.5, "intermediate"), (99, "normal")),
         "undetectable": ["haplotype context of V433M"],
-        "chipLimitations": "What this array cannot detect: CYP4F2 haplotype context — V433M alone captures the vitamin-K-oxidase warfarin-dose signal used by CPIC algorithms.",
+        "chipLimitations": "This observation covers a site in a gene involved in vitamin K processing. It does not measure vitamin K levels or establish a warfarin dose.",
         "drugs": [
             drug("Warfarin (CYP4F2 dose-requirement axis)", "Coumadin, Jantoven", "Cardiology & Clotting", "CYP4F2", "Level A (algorithm term)",
                  ["rs2108622"],
@@ -350,7 +350,7 @@ PGX_GENES = [
         "wildActivity": 1.0,
         "phenotypeBands": bands((0.75, "poor"), (1.75, "intermediate"), (99, "normal")),
         "undetectable": ["CYP3A4 rare alleles and expression variability (largely non-genetic)"],
-        "chipLimitations": "What this array cannot detect: most CYP3A4 variability, which is non-genetic (diet, drug interactions) — *22 is the one solid inherited expression signal.",
+        "chipLimitations": "A single CYP3A4 site does not measure enzyme activity. Other medicines, non-genetic factors and variants outside the file can affect drug processing.",
         "drugs": [
             drug("Statins & Tacrolimus (CYP3A4 exposure note)", "Lipitor, Zocor, Prograf", "Statins & Lipids", "CYP3A4", "Level B",
                  ["rs35599367"],

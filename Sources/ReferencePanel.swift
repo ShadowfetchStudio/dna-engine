@@ -55,30 +55,8 @@ enum ReferencePanel {
     static let shared: ReferencePanelFile? = load()
 
     private static func load() -> ReferencePanelFile? {
-        var candidates: [URL] = []
-        if let bundled = Bundle.main.url(forResource: "reference_panel", withExtension: "json") {
-            candidates.append(bundled)
-        }
-        // Check-harness CLI runs from the repo root.
-        candidates.append(URL(fileURLWithPath: "Resources/reference_panel.json"))
-        if let resourcePath = Bundle.main.resourcePath {
-            candidates.append(URL(fileURLWithPath: resourcePath).appendingPathComponent("reference_panel.json"))
-        }
-        // swiftc bundles put resources next to the executable's ../Resources
-        if let exe = Bundle.main.executableURL {
-            candidates.append(
-                exe.deletingLastPathComponent().deletingLastPathComponent()
-                    .appendingPathComponent("Resources/reference_panel.json")
-            )
-        }
-
-        for url in candidates {
-            if let data = try? Data(contentsOf: url),
-               let file = try? JSONDecoder().decode(ReferencePanelFile.self, from: data),
-               !file.markers.isEmpty {
-                return file
-            }
-        }
-        return nil
+        guard let file: ReferencePanelFile = CatalogResource.decode("reference_panel"),
+              !file.markers.isEmpty else { return nil }
+        return file
     }
 }

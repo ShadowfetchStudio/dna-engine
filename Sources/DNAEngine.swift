@@ -53,7 +53,7 @@ final class DNAEngine: ObservableObject {
     @Published var selected: NavItem = .overview
     @Published var search = ""
     @Published var selectedChromosomeFilter = "ALL"
-    @Published var status = "Private and offline. DNA never leaves this Mac."
+    @Published var status = "Private and offline. DNA is analyzed on this Mac."
     @Published private(set) var isWorking = false
     @Published private(set) var progress: Double = 0
     @Published private(set) var report: AnalysisReport?
@@ -69,7 +69,14 @@ final class DNAEngine: ObservableObject {
     @Published private(set) var secondaryFileName: String?
     @Published private(set) var comparisonReport: GenomeComparison?
 
-    private let workspaceStore = PrivateWorkspaceStore()
+    private let workspaceStore: PrivateWorkspaceStore
+    private let chooseVCFSample: ([String]) -> String?
+
+    init(workspaceStore: PrivateWorkspaceStore = PrivateWorkspaceStore(), chooseVCFSample: (([String]) -> String?)? = nil) {
+        self.workspaceStore = workspaceStore
+        self.chooseVCFSample = chooseVCFSample ?? Self.presentSampleChooser
+    }
+
     private var didBoot = false
     private var operationSequence: UInt64 = 0
     private var operationGeneration = UUID()
@@ -101,7 +108,7 @@ final class DNAEngine: ObservableObject {
         panel.title = mode == .encryptedWorkspace
             ? "Import into Encrypted Workspace"
             : "Open a Memory-Only Private Session"
-        panel.allowedContentTypes = [.plainText, .dnaText, .commaSeparatedText, .tabSeparatedText, .gzip, .zip]
+        panel.allowedContentTypes = UTType.genomeImportTypes
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
         panel.message = "Choose a raw DNA text, CSV, VCF, gzip, or single-file ZIP. Parsing and analysis stay on this Mac."
@@ -113,12 +120,17 @@ final class DNAEngine: ObservableObject {
         guard parsedGenome != nil, !isWorking else { return }
         let panel = NSOpenPanel()
         panel.title = "Open a Second File for Raw Genotype Concordance"
-        panel.allowedContentTypes = [.plainText, .dnaText, .commaSeparatedText, .tabSeparatedText, .gzip, .zip]
+        panel.allowedContentTypes = UTType.genomeImportTypes
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
         panel.message = "The second file is held in memory only. DNA Engine does not infer kinship or a relationship degree."
         guard panel.runModal() == .OK, let url = panel.url else { return }
 
+        startSecondaryImport(url: url)
+    }
+
+    func startSecondaryImport(url: URL) {
+        guard parsedGenome != nil, !isWorking else { return }
         comparisonTask?.cancel()
         let generation = UUID()
         comparisonGeneration = generation
@@ -133,9 +145,11 @@ final class DNAEngine: ObservableObject {
             }
             guard let self else { return }
             do {
-                let parsed = try await Task.detached(priority: .userInitiated) {
-                    try GenomeParser.parse(url: url)
+                let data = try await Task.detached(priority: .userInitiated) {
+                    try Self.readSourceData(url)
                 }.value
+                let parsed = try await self.parseForSession(data: data, sourceName: url.lastPathComponent,
+                    requestedSample: nil, isCurrent: { self.comparisonGeneration == generation })
                 guard self.comparisonGeneration == generation, !Task.isCancelled,
                       let primary = self.parsedGenome, let primaryReport = self.report else { return }
 
@@ -152,7 +166,10 @@ final class DNAEngine: ObservableObject {
                 self.status = "Raw concordance complete across \(comparison.totalComparedSNPs.formatted()) shared called autosomal rsIDs."
                 self.isWorking = false
             } catch is CancellationError {
-                if self.comparisonGeneration == generation { self.isWorking = false }
+                if self.comparisonGeneration == generation {
+                    self.isWorking = false
+                    self.status = "Comparison cancelled. Your primary results are still available."
+                }
             } catch {
                 guard self.comparisonGeneration == generation else { return }
                 self.isWorking = false
@@ -222,7 +239,7 @@ final class DNAEngine: ObservableObject {
     // MARK: - Offline report exports
 
     func exportReportMarkdown() {
-        guard let report else { return }
+        guard confirmLocalExport(), let report else { return }
         writeTextExport(
             ReportExport.markdown(report),
             prefix: "DNA-Engine-Research-Report",
@@ -232,7 +249,7 @@ final class DNAEngine: ObservableObject {
     }
 
     func exportReportHTML() {
-        guard let report else { return }
+        guard confirmLocalExport(), let report else { return }
         writeTextExport(
             ReportExport.htmlReport(report),
             prefix: "DNA-Engine-Research-Summary",
@@ -242,7 +259,7 @@ final class DNAEngine: ObservableObject {
     }
 
     func exportPGxResearchBrief() {
-        guard let report else { return }
+        guard confirmLocalExport(), let report else { return }
         writeTextExport(
             ReportExport.pgxClinicalBriefHTML(report),
             prefix: "DNA-Engine-Pharmacogenomics-Research-Brief",
@@ -252,7 +269,7 @@ final class DNAEngine: ObservableObject {
     }
 
     func exportReportPDF() {
-        guard let report, !isWorking else { return }
+        guard confirmLocalExport(), let report else { return }
         let generation = UUID()
         exportGeneration = generation
         let renderer = OfflinePDFRenderer()
@@ -273,7 +290,7 @@ final class DNAEngine: ObservableObject {
     }
 
     func exportReportJSON() {
-        guard let report else { return }
+        guard confirmLocalExport(), let report else { return }
         writeTextExport(
             ReportExport.rawJSON(report),
             prefix: "DNA-Engine-Research-Data",
@@ -335,9 +352,9 @@ final class DNAEngine: ObservableObject {
 
     // MARK: - Import lifecycle
 
-    private func startPrimaryImport(url: URL, mode: GenomeWorkspaceMode) {
-        let hasScopedAccess = url.startAccessingSecurityScopedResource()
+    func startPrimaryImport(url: URL, mode: GenomeWorkspaceMode) {
         beginPrimaryOperation(status: "Reading and validating \(url.lastPathComponent)…") { [weak self] generation in
+            let hasScopedAccess = url.startAccessingSecurityScopedResource()
             defer {
                 if hasScopedAccess { url.stopAccessingSecurityScopedResource() }
             }
@@ -377,10 +394,18 @@ final class DNAEngine: ObservableObject {
                 let prepared = try await self.prepareGenome(
                     data: envelope.sourcePayload,
                     sourceName: envelope.originalFileName,
+                    requestedSample: envelope.selectedVCFSample,
                     sourcePath: "encrypted-workspace://current",
                     generation: generation
                 )
                 guard self.isCurrent(generation) else { return }
+                if envelope.selectedVCFSample == nil,
+                   let selection = prepared.parsed.receipt.selectedVCFSample, selection.mode == .explicitlySelected {
+                    var updated = envelope
+                    updated.selectedVCFSample = selection.selectedSample
+                    try await self.workspaceStore.save(updated, generation: generation)
+                    guard self.isCurrent(generation) else { return }
+                }
                 self.publish(prepared, mode: .encryptedWorkspace)
             } catch {
                 self.finishFailure(error, generation: generation, message: "The encrypted workspace could not be opened.")
@@ -448,26 +473,63 @@ final class DNAEngine: ObservableObject {
         }
     }
 
+    private static func presentSampleChooser(_ samples: [String]) -> String? {
+        let alert = NSAlert()
+        alert.messageText = "Whose sample should DNA Engine read?"
+        alert.informativeText = "Only the sample you select will be analyzed. An encrypted workspace stores the original file with all its samples. Private sessions and comparisons keep the file in memory."
+        let menu = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 310, height: 28))
+        menu.addItem(withTitle: "Choose a sample…")
+        // Use indices as identity, including if a sample matches the placeholder text.
+        for sample in samples { menu.menu?.addItem(NSMenuItem(title: sample, action: nil, keyEquivalent: "")) }
+        alert.accessoryView = menu
+        alert.addButton(withTitle: "Use Selected Sample")
+        alert.addButton(withTitle: "Cancel")
+        while alert.runModal() == .alertFirstButtonReturn {
+            let index = menu.indexOfSelectedItem - 1
+            if samples.indices.contains(index) { return samples[index] }
+            alert.informativeText = "Select a sample identifier before continuing, or choose Cancel."
+        }
+        return nil
+    }
+
+    private func parseForSession(
+        data: Data, sourceName: String, requestedSample: String?, isCurrent: () -> Bool,
+        progress: (@Sendable (Double, String) -> Void)? = nil
+    ) async throws -> ParsedGenome {
+        func parse(_ selected: String?) async throws -> ParsedGenome {
+            let options = GenomeImportOptions(selectedVCFSample: selected, requireExplicitVCFSample: true)
+            return try await Task.detached(priority: .userInitiated) {
+                try GenomeParser.parse(data: data, sourceName: sourceName, options: options, progress: progress)
+            }.value
+        }
+        do {
+            return try await parse(requestedSample)
+        } catch GenomeParser.ParseError.vcfSampleChoiceRequired(let samples) {
+            guard isCurrent(), !Task.isCancelled, let choice = chooseVCFSample(samples),
+                  samples.contains(choice), isCurrent(), !Task.isCancelled else { throw CancellationError() }
+            return try await parse(choice)
+        }
+    }
+
     private func prepareGenome(
         data: Data,
         sourceName: String,
+        requestedSample: String? = nil,
         sourcePath: String,
         generation: UUID
     ) async throws -> PreparedGenome {
-        try await Task.detached(priority: .userInitiated) { [weak self] in
-            let parsed = try GenomeParser.parse(data: data, sourceName: sourceName) { fraction, message in
-                Task { @MainActor [weak self] in
-                    guard let self, self.isCurrent(generation) else { return }
-                    self.progress = 0.05 + fraction * 0.58
-                    self.status = message
-                }
-            }
-            try Task.checkCancellation()
+        let parsed = try await parseForSession(data: data, sourceName: sourceName,
+            requestedSample: requestedSample, isCurrent: { self.isCurrent(generation) }) { [weak self] fraction, message in
             Task { @MainActor [weak self] in
                 guard let self, self.isCurrent(generation) else { return }
-                self.progress = 0.72
-                self.status = "Computing local research observations with coverage and orientation safeguards…"
+                self.progress = 0.05 + fraction * 0.58
+                self.status = message
             }
+        }
+        guard isCurrent(generation) else { throw CancellationError() }
+        progress = 0.72
+        status = "Computing local research observations with coverage and orientation safeguards…"
+        return try await Task.detached(priority: .userInitiated) {
             let metadata = GenomeStats.summarize(parsed: parsed, sourcePath: sourcePath, fileName: sourceName)
             let report = AnalysisEngine.analyze(parsed: parsed, meta: metadata)
             try Task.checkCancellation()
@@ -490,7 +552,9 @@ final class DNAEngine: ObservableObject {
     private func finishFailure(_ error: Error, generation: UUID, message: String) {
         guard isCurrent(generation) else { return }
         isWorking = false
-        if !(error is CancellationError) {
+        if error is CancellationError {
+            status = "Import cancelled. The previous workspace is unchanged."
+        } else {
             errorMessage = "\(message)\n\n\(error.localizedDescription)"
             status = message
         }
@@ -535,19 +599,7 @@ final class DNAEngine: ObservableObject {
     }
 
     private nonisolated static func readSourceData(_ url: URL) throws -> Data {
-        let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
-        guard values.isRegularFile == true, values.isSymbolicLink != true else {
-            throw GenomeImportError.sourceIsNotRegularFile
-        }
-        let limit = GenomeImportLimits.standard.maximumInputBytes
-        if let size = values.fileSize, size > limit {
-            throw GenomeImportError.inputLimitExceeded(actual: size, limit: limit)
-        }
-        let data = try Data(contentsOf: url, options: [.mappedIfSafe])
-        guard data.count <= limit else {
-            throw GenomeImportError.inputLimitExceeded(actual: data.count, limit: limit)
-        }
-        return data
+        try GenomeSourceDecoder.readLocalSource(url: url, limit: GenomeImportLimits.standard.maximumInputBytes)
     }
 
     private nonisolated static func makeEnvelope(from prepared: PreparedGenome) -> PrivateGenomeEnvelope {
@@ -563,11 +615,23 @@ final class DNAEngine: ObservableObject {
             catalogVersion: ProductMetadata.knowledgeVersion,
             acceptedCallCount: receipt.diagnostics.acceptedRecords,
             skippedRecordCount: receipt.diagnostics.skippedRecords,
-            sourcePayload: prepared.sourcePayload
+            sourcePayload: prepared.sourcePayload,
+            selectedVCFSample: receipt.selectedVCFSample.flatMap { $0.mode == .explicitlySelected ? $0.selectedSample : nil }
         )
     }
 
     // MARK: - Secure export helpers
+
+    private func confirmLocalExport() -> Bool {
+        guard report != nil, !isWorking else { return false }
+        if workspaceMode == .syntheticDemo { return true }
+        let alert = NSAlert()
+        alert.messageText = "Save an unencrypted report on this Mac?"
+        alert.informativeText = "The report contains genetic results. It stays in DNA Engine’s local Reports folder after you close or clear this session. Erase it in the Privacy Center. If you move or share a copy, that copy is outside the app’s control."
+        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "Save Local Report")
+        return alert.runModal() == .alertSecondButtonReturn
+    }
 
     private func writeTextExport(_ text: String, prefix: String, extension ext: String, label: String) {
         guard let data = text.data(using: .utf8) else { return }
@@ -577,8 +641,7 @@ final class DNAEngine: ObservableObject {
     private func writeDataExport(_ data: Data, prefix: String, extension ext: String, label: String) {
         let url = uniqueReportURL(prefix: prefix, extension: ext)
         do {
-            try data.write(to: url, options: [.atomic])
-            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+            try PrivateReportFile.write(data, to: url)
             AppPaths.reveal(url)
             status = "Wrote \(label): \(url.lastPathComponent)"
         } catch {
@@ -595,5 +658,8 @@ final class DNAEngine: ObservableObject {
 }
 
 extension UTType {
-    static var dnaText: UTType { UTType(filenameExtension: "txt") ?? .plainText }
+    static var genomeImportTypes: [UTType] {
+        [.plainText, .commaSeparatedText, .tabSeparatedText, .gzip, .zip]
+            + ["vcf", "gzip"].compactMap { UTType(filenameExtension: $0) }
+    }
 }

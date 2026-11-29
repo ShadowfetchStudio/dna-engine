@@ -1,7 +1,7 @@
 import Foundation
 
 enum ProductMetadata {
-    static let parserVersion = "3.0"
+    static let parserVersion = "3.1"
     static let privateVaultVersion = "1"
 
     static var version: String {

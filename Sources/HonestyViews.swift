@@ -63,7 +63,7 @@ struct FilterRail: View {
 
     private let tiers = ["well-replicated", "replicated", "tendency"]
     private let coverages: [(MarkerHit.Coverage, String)] = [
-        (.matched, "Matched"), (.noCall, "No-Call"), (.missing, "Not On Chip"),
+        (.matched, "Matched"), (.noCall, "No-Call"), (.missing, "Absent from File"),
         (.strandAmbiguous, "Strand Unresolved"),
     ]
 
@@ -200,7 +200,7 @@ struct QCView: View {
                     ImportReceiptView(receipt: receipt, mode: engine.workspaceMode)
                 }
 
-                Text(report.qc.chipFingerprint)
+                Text(report.qc.fileRowSummary)
                     .font(.callout.monospaced())
                     .foregroundStyle(Theme.teal)
                     .dnaCard()
@@ -231,7 +231,7 @@ struct QCView: View {
                             Text("· \(noCall) no-call")
                                 .font(.system(size: 10, design: .monospaced))
                                 .foregroundStyle(Theme.warning)
-                            Text("· \(missing) not on chip")
+                            Text("· \(missing) absent from the file")
                                 .font(.system(size: 10, design: .monospaced))
                                 .foregroundStyle(Theme.textLow)
                             Text("· \(strandAmbiguous) strand-unresolved")
@@ -317,7 +317,7 @@ struct ImportReceiptView: View {
             }
 
             if let selection = receipt.selectedVCFSample {
-                Text("VCF sample: \(selection.selectedSample) · \(selection.mode.rawValue) · \(selection.availableSamples.count) available")
+                Text("VCF sample: \(selection.selectedSample) · \(selection.availableSamples.isEmpty ? "unnamed sample column" : "\(selection.availableSamples.count) named in the file")")
                     .font(.caption.monospaced())
                     .foregroundStyle(Theme.textMed)
             }
@@ -355,6 +355,7 @@ struct QCBadge: View {
 
     private var color: Color {
         switch grade {
+        case .info: return Theme.textMed
         case .pass: return Theme.success
         case .warn: return Theme.warning
         case .fail: return Theme.danger

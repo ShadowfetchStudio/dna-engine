@@ -30,7 +30,7 @@ enum AnalysisEngine {
         let chrono = LifestyleEngine.buildChronoSchedule(hits: hits, compounds: compounds)
         let supplementMatrix = LifestyleEngine.buildSupplementMatrix(hits: hits, compounds: compounds)
 
-        let calibratedScores = computeCalibratedScores(calls: parsed.calls, panels: kb.scores, ancestry: ancestry)
+        let calibratedScores = computeCalibratedScores(calls: parsed.calls, panels: kb.scores)
         let insights = LifestyleEngine.insights(hits: hits, compounds: compounds)
         let protocolItems = LifestyleEngine.protocolItems(hits: hits, compounds: compounds)
 
@@ -97,27 +97,21 @@ enum AnalysisEngine {
         return HWECal(mean: mean, sd: variance.squareRoot())
     }
 
-    static func riskAlleleCount(call: SNPCall, risk: String) -> Int {
-        let riskChar = risk.uppercased().first ?? " "
-        var n = [call.allele1, call.allele2].filter { $0 == riskChar }.count
-        if n == 0 {
-            let flip = Strand.complement(riskChar)
-            let alleles = [call.allele1, call.allele2]
-            // Only complement-flip when the observed alleles don't include the
-            // risk letter at all AND do include its complement.
-            if alleles.contains(flip) {
-                n = alleles.filter { $0 == flip }.count
-            }
-        }
-        return n
+    static func riskAlleleCount(call: SNPCall, risk: String, marker: MarkerDef) -> Int? {
+        let pair = [marker.alleleA.uppercased(), marker.alleleB.uppercased()]
+        let counted = risk.uppercased()
+        guard pair[0] != pair[1], pair.contains(counted),
+              pair.allSatisfy({ $0.count == 1 && "ACGT".contains($0) }),
+              !Strand.isPalindromic(alleleA: pair[0], alleleB: pair[1]),
+              let effect = counted.first, let other = pair.first(where: { $0 != counted })?.first else { return nil }
+        return AdmixtureEngine.altDosage(call: call, ref: other, alt: effect)
     }
 
     static let minimumCoverageFraction = 0.6
 
-    private static func computeCalibratedScores(calls: [String: SNPCall], panels: [ScorePanel], ancestry: AncestryResult) -> [CalibratedPolygenicScore] {
+    static func computeCalibratedScores(calls: [String: SNPCall], panels: [ScorePanel]) -> [CalibratedPolygenicScore] {
         let kb = KnowledgeBase.shared
         let markerIndex = Dictionary(uniqueKeysWithValues: kb.markers.map { ($0.rsid, $0) })
-        let topShare = ancestry.shares.max(by: { $0.value < $1.value })?.key
 
         return panels.map { panel in
             var userScore = 0.0
@@ -131,10 +125,9 @@ enum AnalysisEngine {
                 // strand-orientation manifest. A/T and C/G loci therefore fail
                 // closed instead of being assigned an effect-allele dosage.
                 guard let marker = markerIndex[snp.rsid],
-                      !Strand.isPalindromic(alleleA: marker.alleleA, alleleB: marker.alleleB) else { continue }
+                      let n = riskAlleleCount(call: call, risk: snp.risk, marker: marker) else { continue }
                 usedCount += 1
                 typedRsids.insert(snp.rsid)
-                let n = riskAlleleCount(call: call, risk: snp.risk)
                 userScore += Double(n) * snp.weight
                 if n > 0, !topGenes.contains(marker.gene) {
                     topGenes.append(marker.gene)
@@ -145,24 +138,15 @@ enum AnalysisEngine {
             let coverage = total > 0 ? Double(usedCount) / Double(total) : 0
             let insufficient = coverage < minimumCoverageFraction
 
-            // Reference population: the user's own estimated majority ancestry
-            // when calibration data exists for it; otherwise 'european' with an
-            // explicit fallback flag surfaced in the UI.
-            let populations = kb.populations
-            var referencePopulation = "european"
-            var isFallback = true
-            if let top = topShare, panel.calibration?[top] != nil || panel.snps.allSatisfy({ $0.freq?[top] != nil }) {
-                referencePopulation = top
-                isFallback = false
-            }
-
+            // A common benchmark keeps the score independent of uncertain ancestry estimates.
+            let referencePopulation = "european"
             let cal = hweCalibration(panel: panel, population: referencePopulation, onlyRsids: typedRsids)
             let z = cal.sd > 0 ? (userScore - cal.mean) / cal.sd : 0
             let percentile = Int(min(max(normalCDF(z) * 100.0, 1.0), 99.0))
 
             var percentileByPopulation: [String: Int] = [:]
             if !insufficient {
-                for pop in populations {
+                for pop in kb.populations {
                     let popCal = hweCalibration(panel: panel, population: pop, onlyRsids: typedRsids)
                     guard popCal.sd > 0 else { continue }
                     let popZ = (userScore - popCal.mean) / popCal.sd
@@ -170,7 +154,7 @@ enum AnalysisEngine {
                 }
             }
 
-            let (category, impact, mitigation) = interpret(panel: panel, percentile: percentile, insufficient: insufficient)
+            let category = modelPosition(percentile: percentile, insufficient: insufficient)
 
             return CalibratedPolygenicScore(
                 id: panel.id,
@@ -179,47 +163,24 @@ enum AnalysisEngine {
                 percentile: insufficient ? 0 : percentile,
                 zScore: insufficient ? 0 : z,
                 riskCategory: category,
-                impact: impact,
+                impact: .typical,
                 usedSNPs: usedCount,
                 totalSNPs: total,
-                lifestyleMitigation: mitigation,
                 topContributingGenes: Array(topGenes.prefix(4)),
                 referencePopulation: referencePopulation,
-                referencePopulationIsFallback: isFallback,
                 percentileByPopulation: percentileByPopulation,
                 insufficientCoverage: insufficient
             )
         }
     }
 
-    private static let higherIsBetter: Set<String> = ["longevity", "vo2max", "power", "cognitive_reserve"]
-
-    private static func interpret(panel: ScorePanel, percentile: Int, insufficient: Bool) -> (String, Impact, String) {
-        if insufficient {
-            return (
-                "Insufficient chip coverage",
-                .typical,
-                "Fewer than \(Int(minimumCoverageFraction * 100))% of this panel's SNPs are typed in this file — no percentile is shown because it would be a guess."
-            )
+    private static func modelPosition(percentile: Int, insufficient: Bool) -> String {
+        if insufficient { return "Insufficient chip coverage" }
+        switch percentile {
+        case 75...: return "Upper range of the reference model"
+        case ...30: return "Lower range of the reference model"
+        default: return "Middle range of the reference model"
         }
-        if higherIsBetter.contains(panel.id) {
-            if percentile >= 75 {
-                return ("Favorable Tendency (Advantageous)", .advantageous,
-                        "Favorable baseline genetic potential. Maintain healthy lifestyle practices to fully express this biological advantage.")
-            } else if percentile <= 30 {
-                return ("Below Average Genetic Buffer", .notable,
-                        "Targeted lifestyle interventions (zone-2 aerobic conditioning, sleep, nutrient density) provide effective compensatory stimulus.")
-            }
-            return ("Typical Population Baseline", .typical, "Standard balanced training and nutrition protocols.")
-        }
-        if percentile >= 75 {
-            return ("Elevated Tendency", .caution,
-                    "Genetic tendency is strongly modifiable through targeted nutrition, structured physical exercise, and routine clinical check-ins.")
-        } else if percentile <= 30 {
-            return ("Lower Than Average Tendency", .advantageous,
-                    "Favorable low genetic baseline. Continue balanced health habits.")
-        }
-        return ("Typical Population Baseline", .typical, "Standard preventive health and lifestyle maintenance.")
     }
 
     static func normalCDF(_ z: Double) -> Double {

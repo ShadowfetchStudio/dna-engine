@@ -122,7 +122,7 @@ enum DemoGenome {
 
         // 6. Autosomal padding: 2600 SNPs across chr1–22 at 38% guaranteed
         //    heterozygosity (compensating the homozygous catalog defaults and
-        //    the ROH block so the file lands inside the 25–35% QC band),
+        //    the ROH block in this synthetic fixture),
         //    plus scattered background no-calls.
         let bases = ["A", "C", "G", "T"]
         func distinct(from a: String) -> String {

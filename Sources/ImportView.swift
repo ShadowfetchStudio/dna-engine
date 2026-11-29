@@ -27,7 +27,7 @@ struct ImportView: View {
                         .font(.system(size: 34, weight: .bold))
                         .foregroundStyle(Theme.textHi)
 
-                    Text("Validate raw DNA from common consumer exports or standard VCF files (.txt, .csv, .vcf, .gz, .zip). Choose an AES-GCM encrypted workspace or a memory-only private session. Research observations are coverage-aware, orientation-safe, provenance-labeled, and explicit about what an array cannot establish.")
+                    Text("Choose a downloaded DNA file on a local drive (.txt, .csv, .tsv, .vcf, .gz or .zip). Private Session keeps results in memory. Encrypted Workspace also saves a locked copy so you can return later. The original file stays where you put it.")
                         .foregroundStyle(Theme.textMed)
                         .font(.callout)
                         .frame(maxWidth: 540, alignment: .leading)

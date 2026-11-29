@@ -102,6 +102,14 @@ loc += [a["rsid"] for a in d["aims"] if a["gene"].upper().startswith("LOC")]
 assert not loc, f"LOC placeholder genes remain: {loc}"
 assert all(p.get("calibration") for p in d["scores"]), "panel missing calibration"
 assert all(g.get("undetectable") for g in d["pgx"]), "pgx gene missing undetectable list"
+guides = d["geneGuides"]
+assert len(guides) >= 103
+assert set(guides) <= {m["gene"] for m in markers}
+assert len({guide["geneID"] for guide in guides.values()}) == len(guides)
+assert all(guide["geneID"] > 0 and guide["officialName"].strip() and guide["role"].strip()
+           for guide in guides.values())
+assert guides["APOE"]["geneID"] == 348 and guides["CYP2D6"]["geneID"] == 1565
+assert "OCA2 region" not in guides  # A nearby region is not an exact gene match.
 marker_by = {m["rsid"]: m for m in markers}
 neutral_mechanism = "Published marker context only. DNA Engine does not translate this consumer-array genotype into enzyme activity, biological function, phenotype, diagnosis, risk, or a personal outcome."
 neutral_label = "Research locus observed"
@@ -156,7 +164,7 @@ ENGINE_FILES=(
   Sources/ROHScanner.swift Sources/QCEngine.swift Sources/AncestryEstimator.swift
   Sources/ReferencePanel.swift Sources/AdmixtureEngine.swift
   Sources/ComparisonEngine.swift Sources/LifestyleEngine.swift Sources/PathwaysEngine.swift
-  Sources/HonestyEngine.swift Sources/HeadlineBuilder.swift Sources/ReportExport.swift
+  Sources/HonestyEngine.swift Sources/HeadlineBuilder.swift Sources/ReportExport.swift Sources/PrivateReportFile.swift
 )
 for f in "${ENGINE_FILES[@]}"; do
   if grep -q "import SwiftUI\|import AppKit" "$ROOT/$f"; then
@@ -166,11 +174,18 @@ done
 # -O matches the app build and keeps the admixture bootstrap fast (~0.3s vs
 # ~35s at -Onone). Swift does no unsafe FP reassociation: the report output
 # was verified byte-identical across -O and -Onone when 2.1 landed.
-if swiftc -O -target arm64-apple-macos14.0 -parse-as-library \
-    "${ENGINE_FILES[@]/#/$ROOT/}" "$TOOLS/CheckMain.swift" -o "$CLI" > "$BUILD_DIR/swiftc.log" 2>&1; then
+if swiftc -D DNAENGINE_CHECKS -O -target "$(uname -m)-apple-macos14.0" -parse-as-library \
+    "${ENGINE_FILES[@]/#/$ROOT/}" "$TOOLS/CheckMain.swift" "$TOOLS/AnalysisAccuracyChecks.swift" "$TOOLS/ReportPrivacyChecks.swift" -o "$CLI" > "$BUILD_DIR/swiftc.log" 2>&1; then
   ok "swiftc -O"
 else
   bad "swiftc failed:"; tail -20 "$BUILD_DIR/swiftc.log"; exit 1
+fi
+
+step "synthetic genotype analysis accuracy"
+if "$CLI" analysis-accuracy-checks; then
+  ok "parser dispositions, calibrated dosage, X/Y observations and withheld ancestry"
+else
+  bad "synthetic analysis accuracy regression"
 fi
 
 # ---------------------------------------------- 3b. safe parser/import receipts
@@ -444,15 +459,19 @@ pal_markers = {
 }
 assert pal_markers <= set(now["strandAmbiguous"]), "a palindromic marker did not fail closed"
 
-# Polygenic used-counts must exclude every palindromic score locus while still
-# accounting normally for non-palindromic called loci.
+# Independently orient each complete pair against the locus definition.
+def usable(snp):
+    rsid = snp["rsid"]
+    marker = markers.get(rsid)
+    if marker is None or rsid in pal_markers or rsid not in demo_calls:
+        return False
+    pair = {marker["alleleA"], marker["alleleB"]}
+    observed = set(demo_calls[rsid])
+    complement = str.maketrans("ACGT", "TGCA")
+    return snp["risk"] in pair and (observed <= pair or {a.translate(complement) for a in observed} <= pair)
+
 for panel in kb["scores"]:
-    expected_used = sum(
-        1 for snp in panel["snps"]
-        if snp["rsid"] in demo_calls
-        and snp["rsid"] not in pal_markers
-        and all(a not in ("0", "-", "D", "I") for a in demo_calls[snp["rsid"]])
-    )
+    expected_used = sum(usable(snp) for snp in panel["snps"])
     assert now["panels"][panel["id"]]["used"] == expected_used, \
         (panel["id"], now["panels"][panel["id"]]["used"], expected_used)
 
@@ -534,6 +553,9 @@ else
 fi
 
 # ------------------------------------------------------------- 10. erase test
+step "private export regression tests"
+"$CLI" export-checks && ok "private export checks" || bad "private export checks failed"
+
 step "erase regression test (leftover-Reports bug)"
 if "$CLI" erase-test > "$BUILD_DIR/erase.json" 2>&1; then
   ok "$(cat "$BUILD_DIR/erase.json" | tr -d '\n ' )"
@@ -639,8 +661,7 @@ if [ -s "$BUILD_DIR/report.md" ]; then
 fi
 
 echo
-echo "NOTE: PDF generation (WKWebView) needs a runloop and is verified manually once per build:"
-echo "      open the app -> Export -> Export Full PDF Report."
+echo "The app-session and offline PDF checks run separately via Tools/run_session_checks.sh."
 echo
 if [ "$FAILURES" -gt 0 ]; then
   echo "run_checks: $FAILURES FAILURE(S)"
