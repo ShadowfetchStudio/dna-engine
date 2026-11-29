@@ -1,4 +1,4 @@
-# DNA Engine 3.0 — Private Architecture
+# DNA Engine 3.1 — Private Architecture
 
 DNA Engine is a direct-`swiftc` SwiftUI macOS application with UI-free analysis engines, generated local resources, an encrypted single-workspace store, and no production networking API. It targets macOS 14 or later and is built as one app executable plus Apple system frameworks.
 
@@ -34,6 +34,8 @@ ParsedGenome -> GenomeStats -> AnalysisEngine -> AnalysisReport -> Views / Repor
           AES-256-GCM + ThisDeviceOnly Keychain key
 ```
 
+The production app is signed with App Sandbox and user-selected read-only file access. The build verifies the complete entitlement set in each architecture. A signed test process with the same entitlements is denied by the kernel when connecting to a live loopback server. The app-owned Application Support directory is created in the app container and excluded from macOS backups. The sandbox migration manifest moves the old Application Support workspace on first launch. Copies outside this directory have their own backup and sync settings.
+
 Source bytes are parsed through `GenomeParser.parse(data:sourceName:options:)`; encrypted restore therefore needs no plaintext temporary file. A primary result is published only after parsing and analysis succeed. In encrypted mode, the new vault is also written, reopened, authenticated, and compared with the intended envelope before UI state changes.
 
 ## 2. Workspace security
@@ -45,7 +47,7 @@ Source bytes are parsed through `GenomeParser.parse(data:sourceName:options:)`; 
 - A five-byte external container header: `DNAV` magic plus container version.
 - `PrivateGenomeEnvelope.schemaVersion` inside AES-GCM ciphertext.
 
-The encrypted binary-plist envelope contains the original filename and extension, SHA-256 of the original source bytes, import date, vendor/build hints, parser/catalog versions, accepted/skipped counts, and the exact original payload. Except for magic and container version, metadata and source bytes are encrypted and authenticated together.
+The encrypted binary-plist envelope contains the original filename and extension, SHA-256 of the original source bytes, import date, vendor/build hints, parser/catalog versions, accepted/skipped counts, the chosen identifier for a multi-sample VCF, and the exact original payload. Previously stored envelopes without a sample identifier remain readable. Except for magic and container version, metadata and source bytes are encrypted and authenticated together.
 
 `KeychainPrivateVaultKeyProvider` creates a random 256-bit AES key only when sealing a new/replacement vault. The generic-password item uses service `ai.shadowfetch.dnaengine.private-vault`, account `workspace-master-key-v1`, `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`, and `kSecAttrSynchronizable = false`. Opening an existing vault is load-only: a missing key is an explicit error and never causes silent replacement-key creation.
 
@@ -97,9 +99,9 @@ The strict ZIP reader accepts exactly one safe regular member using stored or ra
 
 ### VCF semantics
 
-The `#CHROM` header supplies sample names. `GenomeImportOptions.selectedVCFSample` supports an exact explicit name. Without one, the only sample is used or the first of multiple samples is selected with a visible notice; the current UI uses this default behavior.
+The app uses the `#CHROM` header to ask the user to choose a sample before analyzing a multi-sample VCF. The primary and comparison selections are independent. An encrypted workspace preserves the choice inside the authenticated envelope. An older saved multi-sample VCF prompts once on restore. The low-level parser retains its documented first-column compatibility option for callers that do not request explicit selection.
 
-Each row locates `GT` through `FORMAT`, then resolves only complete diploid `0`, `1`, and `.` alleles against single-base REF/ALT. Phased and unphased diploid SNPs are supported. Haploid/polyploid calls, allele indices beyond 1, indels, symbolic alleles, multiallelic records, non-`PASS`/`.` filters, malformed values, and unsupported identifiers are rejected rather than truncated.
+Each row locates `GT` through `FORMAT`, then resolves only complete diploid `0`, `1`, and `.` alleles against single-base REF/ALT. Phased and unphased diploid SNPs are supported. Haploid/polyploid calls, allele indices beyond 1, indels, symbolic alleles, multiallelic records, failed site or selected-sample filters, malformed values, and unsupported identifiers are rejected rather than truncated.
 
 `GenomeParseDiagnostics` reconciles:
 
@@ -114,9 +116,9 @@ skippedRecords = duplicateRecords + conflictRecords + malformedRecords + unsuppo
 
 `Tools/generate_knowledge.py` is the sole producer of `Resources/knowledge.json`. Fourteen section modules under `Tools/knowledge_sections/` register marker definitions; shared lints require citation pointer, tier, effect, transferability, and expected-chip metadata. Dedicated lints cover compounds, PGx definitions, limitations, and demo pins. A deliberately broken fixture must fail, proving the lint path is active.
 
-The current resource contains 403 markers, 30 multi-locus rule definitions, 14 PGx gene definitions, 15 polygenic panels, 36 legacy ancestry-informative markers, 17 static limitations, and 109 hand-pinned demo genotypes.
+The current resource contains 403 markers, 30 multi-locus rule definitions, 14 PGx gene definitions, 15 polygenic panels, 36 legacy ancestry-informative markers, 17 static limitations, 103 explanatory gene guides keyed to existing marker genes, and 109 hand-pinned demo genotypes. The 103 guides bring the six earlier catalog categories from 515 to 618 total entries across seven categories. The ancestry frequency reference and synthetic demo pins are separate datasets.
 
-`ReportExport.dedupedCitations` combines marker and compound citation records by exact `(identifier, note)` pair. Current generated count:
+`ReportExport.dedupedCitations` combines marker and compound citation records by exact `(identifier, note)` pair. The following counts describe marker and compound references (gene guides separately carry NCBI Gene IDs):
 
 | Kind | Unique identifier-note pairs |
 |---|---:|
@@ -141,7 +143,7 @@ Core engines are deterministic and UI-free:
 - `ComparisonEngine` reports direct raw autosomal genotype/allele overlap only. `RelationshipDegree` has only `.notInferred`; no IBD or kinship model exists.
 - `PathwaysEngine` overlays coverage/status on static research maps and never computes activity, expression, concentration, flux, or outcome.
 - `LifestyleEngine` produces neutral evidence questions; no genotype-selected product, amount, restriction, schedule, exercise plan, or treatment.
-- `QCEngine` performs file forensics, including call quality, build sentinels, chip coverage, strand status, and sex-chromosome signal.
+- `QCEngine` performs file forensics, including call quality, build sentinels, chip coverage, strand status, and literal counts of called X and Y sites.
 - `ROHScanner` reports observed-span homozygosity with qualified length-class context.
 - `HonestyEngine` merges 17 static limitations with file-specific missingness, coverage, and QC limitations.
 
@@ -163,9 +165,9 @@ Core engines are deterministic and UI-free:
 
 `DNAEngine.swift` is the main-actor application model. `App.swift` supplies workspace commands, inactivity handling, and settings. SwiftUI views are renderers over `AnalysisReport`, `GenomeImportReceipt`, and workspace state.
 
-`ReportExport.swift` emits Markdown, self-contained HTML, JSON, and the PGx research brief. Full reports always include the deduplicated reference appendix and the limitations appendix. Export names combine millisecond time and a UUID fragment; outputs use mode `0600`.
+`ReportExport.swift` emits Markdown, self-contained HTML, JSON, and the PGx research brief. Full reports always include the deduplicated reference appendix and the limitations appendix. Exports omit the source filename and selected sample name. A random same-directory temporary file is created at mode `0600` and published atomically without overwriting an existing report. Finder and other apps can read intentionally exported copies under the user’s permissions.
 
-`OfflinePDFRenderer.swift` is the only WebKit rendering path. It uses `WKWebsiteDataStore.nonPersistent()`, disables content JavaScript and window opening, loads generated HTML with `baseURL: nil`, permits only the local `about:` document, rejects external navigation, supports cancellation, and releases the web view after completion. Generated HTML carries `default-src 'none'` CSP.
+`OfflinePDFRenderer.swift` is the only WebKit rendering path. It uses `WKWebsiteDataStore.nonPersistent()`, disables content JavaScript and window opening, loads generated HTML with `baseURL: nil`, permits only the local `about:` document, rejects external navigation, supports cancellation, and releases the web view after completion. The HTML content security policy blocks external resources and grants only inline styles for layout and printing.
 
 ## 8. Erase contract
 
@@ -193,7 +195,7 @@ Both modes:
 - Snapshot hashes of release inputs before compilation and require the same hashes afterward.
 - Compile every Swift source with optimization, whole-module optimization, and warnings as errors for arm64 plus x86_64 when the SDK supports it.
 - Link only declared Apple frameworks and zlib.
-- Sign with hardened runtime using an available local identity or ad-hoc fallback.
+- Sign with hardened runtime and the explicit sandbox entitlements using an available local identity or ad-hoc fallback.
 - Verify bundle ID, version/build, minimum OS, resources, exact architectures, required links, executable count, and strict code signature.
 - Publish `build/DNA Engine.app` and a per-file SHA-256 manifest through verified staging.
 
@@ -207,7 +209,7 @@ Build-only mode never touches `/Applications`. Install mode is separately explic
 
 `Tools/run_vault_checks.sh` compiles `Paths`, `PrivateVault`, and `PrivateWorkspaceStore` with warnings as errors. It uses a temporary directory and injected keys—never the real Application Support directory or Keychain—to test nonce uniqueness, authentication/tamper/wrong-key failure, no key creation on open, `0700`/`0600` permissions, verified round trips, migration ordering, generation races, erase, and prevention of post-erase stale writes.
 
-PDF rendering requires a GUI run loop and is manually checked with the synthetic demo during private release QA.
+`Tools/run_session_checks.sh` drives the normal session coordinator with synthetic DNA, renders a real PDF and reads its last appendix. It exercises sample selection for import and comparison, cancellation, and the choice after encrypted restore with a disposable key. `Tools/check_offline_sandbox.py` tests the built app’s signed entitlements against a live loopback control. The PR workflow runs both checks on macOS.
 
 ## 11. Catalog change workflow
 

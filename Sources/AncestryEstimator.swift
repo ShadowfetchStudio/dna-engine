@@ -44,13 +44,15 @@ enum AncestryEstimator {
                 missing += 1
                 continue
             }
-            guard let derivedCount = derivedAlleleCount(call: call, aim: aim) else {
+            guard pops.allSatisfy({ aim.freqsDerived[$0].map { (0...1).contains($0) } == true }),
+                  let derivedCount = derivedAlleleCount(call: call, aim: aim) else {
                 missing += 1
                 continue
             }
             used += 1
             for pop in pops {
-                let p = min(max(aim.freqsDerived[pop] ?? 0.05, 1e-4), 1 - 1e-4)
+                guard let frequency = aim.freqsDerived[pop] else { continue }
+                let p = min(max(frequency, 1e-4), 1 - 1e-4)
                 let q = 1 - p
                 let like: Double
                 switch derivedCount {
@@ -68,7 +70,7 @@ enum AncestryEstimator {
                 usedMarkers: used,
                 missingMarkers: missing,
                 confidence: "Too few ancestry-informative SNPs typed",
-                notes: ["This chip version did not include enough AIM SNPs for a continental sketch."]
+                notes: ["Fewer than six markers had both a usable genotype and supported reference frequencies."]
             )
         }
 
@@ -141,32 +143,24 @@ enum AncestryEstimator {
             ))
         }
 
-        // Add user point
-        points.append(PCA2DPoint(
-            id: "user-sample",
-            label: "Your Sample",
-            x: userX,
-            y: userY,
-            isUser: true,
-            clusterColorName: "teal"
-        ))
+        if totalWeight > 0 {
+            points.append(PCA2DPoint(
+                id: "user-sample", label: "Your Sample", x: userX, y: userY,
+                isUser: true, clusterColorName: "teal"
+            ))
+        }
 
         return AncestryPCAReport(
-            userCoordinate: PCA2DCoordinate(x: userX, y: userY),
+            userCoordinate: totalWeight > 0 ? PCA2DCoordinate(x: userX, y: userY) : nil,
             populationPoints: points
         )
     }
 
     private static func derivedAlleleCount(call: SNPCall, aim: AIMDef) -> Int? {
-        guard let d = aim.derived.uppercased().first, let a = aim.ancestral.uppercased().first else { return nil }
-        func count(derived: Character, ancestral: Character) -> Int? {
-            let alleles = [call.allele1, call.allele2]
-            if alleles.allSatisfy({ $0 == derived || $0 == ancestral }) {
-                return alleles.filter { $0 == derived }.count
-            }
-            return nil
-        }
-        if let n = count(derived: d, ancestral: a) { return n }
-        return count(derived: Strand.complement(d), ancestral: Strand.complement(a))
+        guard aim.derived.count == 1, aim.ancestral.count == 1,
+              let d = aim.derived.uppercased().first, let a = aim.ancestral.uppercased().first,
+              "ACGT".contains(d), "ACGT".contains(a), d != a,
+              !AdmixtureEngine.isPalindromic(ref: a, alt: d) else { return nil }
+        return AdmixtureEngine.altDosage(call: call, ref: a, alt: d)
     }
 }

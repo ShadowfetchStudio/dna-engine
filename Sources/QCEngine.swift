@@ -99,27 +99,20 @@ enum QCEngine {
             details: ["b37 sentinel matches: \(b37Hits)", "b38 sentinel matches: \(b38Hits)"]
         ))
 
-        // 4. Chip fingerprint: vendor sentinels + i-prefix + total-SNP bands.
-        let iCount = parsed.ordered.prefix(50_000).filter { $0.rsid.hasPrefix("i") }.count
-        let total = parsed.ordered.count
-        let fingerprint: String
-        if total < 100_000 {
-            fingerprint = "small/synthetic file (~\(total.formatted()) rows) — not a full consumer array export"
-        } else if iCount > 1_000 {
-            fingerprint = total > 900_000
-                ? "looks like an older 23andMe/AncestryDNA chip (~\(total / 1000)k rows, internal i-IDs present)"
-                : "looks like a 23andMe chip (~\(total / 1000)k rows, internal i-IDs present)"
-        } else if total > 850_000 {
-            fingerprint = "looks like a high-density array (~\(total / 1000)k rows) — MyHeritage/FTDNA GSA class"
-        } else {
-            fingerprint = "looks like a ~\(total / 1000)k-row consumer array (23andMe v5 / Ancestry v2 class)"
+        let internalIDCount = parsed.ordered.reduce(into: 0) { count, call in
+            if call.rsid.hasPrefix("i") { count += 1 }
         }
-        let expected = expectedCoverage(parsed: parsed)
+        let fileRows = "Accepted rows: \(parsed.ordered.count) · IDs beginning with i: \(internalIDCount)"
+        let provider: String
+        switch parsed.vendor {
+        case .generic, .vcf:
+            provider = "The file header does not identify a provider."
+        default:
+            provider = "Provider named in the file header: \(parsed.vendor.rawValue)."
+        }
         checks.append(QCCheck(
-            id: "chip", title: "Chip Fingerprint",
-            grade: .pass,
-            summary: fingerprint,
-            details: expected
+            id: "chip", title: "Imported rows and identifiers",
+            grade: .info, summary: fileRows, details: [provider]
         ))
 
         // 5. Strand sanity: complement-flipped matches + palindromic catalog sites.
@@ -155,41 +148,33 @@ enum QCEngine {
             ]
         ))
 
-        // 6. Sex consistency + autosomal heterozygosity band.
-        let hetOK = meta.autosomalHet >= 0.25 && meta.autosomalHet <= 0.35
+        let heterozygosity: String
+        if let called = meta.autosomalCalledCount, let heterozygous = meta.autosomalHeterozygousCount,
+           let fraction = meta.autosomalHet, called > 0 {
+            heterozygosity = "\(heterozygous) of \(called) called autosomal rows have two different alleles (\(String(format: "%.1f%%", fraction * 100)))."
+        } else if meta.autosomalCalledCount == 0 {
+            heterozygosity = "Unavailable. There are no called autosomal rows."
+        } else {
+            heterozygosity = "Unavailable. This summary lacks autosomal row counts."
+        }
         checks.append(QCCheck(
-            id: "het", title: "Autosomal Heterozygosity",
-            grade: hetOK ? .pass : .warn,
-            summary: String(format: "Autosomal heterozygosity %.1f%% (expected band 25–35%%).", meta.autosomalHet * 100)
-                + (hetOK ? "" : " Out-of-band values suggest sample quality issues, unusual ancestry mix relative to the chip, or extensive autozygosity."),
-            details: []
+            id: "het", title: "Autosomal heterozygosity",
+            grade: .info, summary: heterozygosity,
+            details: ["Includes called diploid rows on chromosomes 1–22. The proportion depends on the sites represented in the file."]
         ))
-        let sexGrade: QCGrade = meta.inferredSex.contains("Uncertain") ? .warn : .pass
         checks.append(QCCheck(
-            id: "sex", title: "Sex Chromosome Consistency",
-            grade: sexGrade,
+            id: "sex", title: "Sex chromosome observations",
+            grade: .info,
             summary: meta.inferredSex,
-            details: []
+            details: ["Counts include accepted, called diploid rows labeled X or Y. Probe design and file format affect coverage. These counts cannot establish a karyotype."]
         ))
 
         return QCReport(
             checks: checks,
             buildCall: buildCall,
-            chipFingerprint: fingerprint,
+            fileRowSummary: fileRows,
             palindromicMatched: palindromicMatched,
             complementFlippedMatches: flipped
         )
-    }
-
-    /// Per-chip expected catalog coverage from the feature-1 `chips` field.
-    private static func expectedCoverage(parsed: ParsedGenome) -> [String] {
-        let markers = KnowledgeBase.shared.markers
-        var out: [String] = []
-        for chip in ["ancestry_v2", "23andme_v5", "myheritage"] {
-            let expected = markers.filter { ($0.chips ?? []).contains(chip) }
-            let present = expected.filter { parsed.calls[$0.rsid] != nil }.count
-            out.append("If this were \(chip): \(present)/\(expected.count) expected catalog markers present")
-        }
-        return out
     }
 }

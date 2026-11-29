@@ -152,10 +152,14 @@ verify_app() {
   local app="$1"
   local plist="$app/Contents/Info.plist"
   local binary="$app/Contents/MacOS/$BIN_NAME"
-  local sign_info executable_count
+  local sign_info executable_count slice
 
   [ -d "$app" ] || fail "app bundle missing: $app"
   [ -x "$binary" ] || fail "app executable missing or not executable: $binary"
+  [ -z "$(/usr/bin/find "$app" -type d ! -perm 755 -print -quit)" ] \
+    || fail "bundle directories must be accessible to the account launching the app"
+  [ -z "$(/usr/bin/find "$app/Contents" -type f ! -path "$binary" ! -perm 644 -print -quit)" ] \
+    || fail "packaged metadata, signatures and resources must be readable by all local accounts"
   /usr/bin/plutil -lint "$plist" >/dev/null
 
   [ "$(plist_value "$plist" CFBundleIdentifier)" = "$BUNDLE_ID" ] \
@@ -177,9 +181,22 @@ verify_app() {
   executable_count="$(/usr/bin/find "$app/Contents" -type f -perm -111 -print | /usr/bin/wc -l | /usr/bin/tr -d ' ')"
   [ "$executable_count" = "1" ] || fail "expected exactly one executable file, found $executable_count"
 
+  /usr/bin/cmp -s "$RES/container-migration.plist" "$app/Contents/Resources/container-migration.plist" \
+    || fail "sandbox migration manifest differs from source"
+
   verify_arches "$binary"
   verify_required_links "$binary"
   /usr/bin/codesign --verify --deep --strict --verbose=4 --all-architectures "$app"
+  for slice in "${ARCHS[@]}"; do
+    /usr/bin/codesign -d --arch "$slice" --xml --entitlements - "$app" > "$WORK_ROOT/signed-entitlements.plist"
+    python3 - "$WORK_ROOT/signed-entitlements.plist" <<'PYTHON'
+import plistlib, sys
+with open(sys.argv[1], "rb") as stream:
+    policy = plistlib.load(stream)
+if set(policy) != {"com.apple.security.app-sandbox", "com.apple.security.files.user-selected.read-only"} or not all(value is True for value in policy.values()):
+    sys.exit("unexpected entitlements: DNA Engine requires the offline, read-only import sandbox")
+PYTHON
+  done
   sign_info="$(/usr/bin/codesign -dvvv "$app" 2>&1)"
   printf '%s\n' "$sign_info" | /usr/bin/grep -F "Identifier=$BUNDLE_ID" >/dev/null \
     || fail "code-sign identifier verification failed"
@@ -334,6 +351,7 @@ ICONSET="$WORK_ROOT/AppIcon.iconset"
 /usr/bin/iconutil -c icns "$ICONSET" -o "$APP_STAGE/Contents/Resources/AppIcon.icns"
 /bin/cp "$RES/knowledge.json" "$APP_STAGE/Contents/Resources/knowledge.json"
 /bin/cp "$RES/reference_panel.json" "$APP_STAGE/Contents/Resources/reference_panel.json"
+/bin/cp "$RES/container-migration.plist" "$APP_STAGE/Contents/Resources/container-migration.plist"
 /usr/bin/sed -e "s/__VERSION__/$VERSION/g" -e "s/__BUILD_NUMBER__/$BUILD_NUMBER/g" \
   "$INFO_TEMPLATE" > "$APP_STAGE/Contents/Info.plist"
 /usr/bin/plutil -lint "$APP_STAGE/Contents/Info.plist" >/dev/null
@@ -381,7 +399,12 @@ else
   TIMESTAMP_MODE="no timestamp"
 fi
 note "Sign with hardened runtime ($SIGNING_MODE: $RESOLVED_SIGNING_IDENTITY; $TIMESTAMP_MODE)"
-/usr/bin/codesign --force --sign "$RESOLVED_SIGNING_IDENTITY" --options runtime "${CODESIGN_TIMESTAMP[@]}" "$APP_STAGE"
+/usr/bin/codesign --force --sign "$RESOLVED_SIGNING_IDENTITY" --options runtime --entitlements "$RES/DNAEngine.entitlements" "${CODESIGN_TIMESTAMP[@]}" "$APP_STAGE"
+
+# The staging directory stays private. The self-contained app is shareable
+# under /Applications and contains only public code and bundled reference data.
+/usr/bin/find "$APP_STAGE" -type d -exec /bin/chmod 755 {} +
+/usr/bin/find "$APP_STAGE/Contents" -type f ! -path "$APP_STAGE/Contents/MacOS/$BIN_NAME" -exec /bin/chmod 644 {} +
 
 note "Strict artifact verification"
 verify_app "$APP_STAGE"

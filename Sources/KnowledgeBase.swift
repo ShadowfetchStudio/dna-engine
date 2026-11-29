@@ -1,40 +1,26 @@
 import Foundation
 
+enum CatalogResource {
+    static func decode<T: Decodable>(_ name: String) -> T? {
+        #if DNAENGINE_CHECKS
+        // The standalone fixture executable runs from the repository root.
+        let url = URL(fileURLWithPath: "Resources").appendingPathComponent(name + ".json")
+        #else
+        guard let url = Bundle.main.url(forResource: name, withExtension: "json") else { return nil }
+        #endif
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(T.self, from: data)
+    }
+}
+
 enum KnowledgeBase {
     static let shared: KnowledgeFile = load()
 
     private static func load() -> KnowledgeFile {
-        let urls: [URL] = [
-            Bundle.main.url(forResource: "knowledge", withExtension: "json"),
-            URL(fileURLWithPath: "Resources/knowledge.json"),
-            URL(fileURLWithPath: AppPaths.support.path).appendingPathComponent("knowledge.json")
-        ].compactMap { $0 }
-
-        let fm = FileManager.default
-        let extras = (try? fm.contentsOfDirectory(atPath: Bundle.main.resourcePath ?? "")) ?? []
-        var candidates = urls
-        if let resourcePath = Bundle.main.resourcePath {
-            candidates.append(URL(fileURLWithPath: resourcePath).appendingPathComponent("knowledge.json"))
+        guard let file: KnowledgeFile = CatalogResource.decode("knowledge") else {
+            fatalError("The bundled knowledge catalog is missing or unreadable. Rebuild with build.sh.")
         }
-        _ = extras
-
-        for url in candidates {
-            if let data = try? Data(contentsOf: url),
-               let file = try? JSONDecoder().decode(KnowledgeFile.self, from: data) {
-                return file
-            }
-        }
-
-        // swiftc bundles put resources next to the executable's ../Resources
-        if let exe = Bundle.main.executableURL {
-            let bundled = exe.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Resources/knowledge.json")
-            if let data = try? Data(contentsOf: bundled),
-               let file = try? JSONDecoder().decode(KnowledgeFile.self, from: data) {
-                return file
-            }
-        }
-
-        fatalError("knowledge.json is missing from the app bundle. Rebuild with build.sh.")
+        return file
     }
 
     static func marker(rsid: String) -> MarkerDef? {
@@ -84,7 +70,7 @@ enum MarkerMatcher {
 
     static func hit(marker: MarkerDef, call: SNPCall?) -> MarkerHit {
         guard let call else {
-            return unmatched(marker, observed: "not on this chip", coverage: .missing)
+            return unmatched(marker, observed: "absent from the file", coverage: .missing)
         }
         if call.isNoCall {
             return unmatched(marker, observed: "no-call", coverage: .noCall)

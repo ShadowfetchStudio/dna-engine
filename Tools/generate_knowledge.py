@@ -302,8 +302,10 @@ def main():
     for m in markers:
         m.pop("_reviewed", None)
 
+    from knowledge_sections.gene_guides import build_gene_guides
+    gene_guides = build_gene_guides(markers)
     payload = {
-        "version": "2.0.0",
+        "version": "3.1.0",
         "disclaimer": DISCLAIMER,
         "populations": POPULATIONS,
         "markers": markers,
@@ -312,6 +314,7 @@ def main():
         "compounds": COMPOUNDS,
         "pgx": PGX_GENES,
         "limitations": LIMITATIONS,
+        "geneGuides": gene_guides,
         "demo": DEMO,
     }
 
@@ -319,7 +322,7 @@ def main():
     print(
         f"wrote {out} markers={len(markers)} aims={len(aims)} scores={len(scores)} "
         f"compounds={len(COMPOUNDS)} pgxGenes={len(PGX_GENES)} limitations={len(LIMITATIONS)} "
-        f"demoRows={len(DEMO)} palindromic={pal_count}"
+        f"geneGuides={len(gene_guides)} demoRows={len(DEMO)} palindromic={pal_count}"
     )
     return 0
 

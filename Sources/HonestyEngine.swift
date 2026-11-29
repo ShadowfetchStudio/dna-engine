@@ -28,9 +28,9 @@ enum HonestyEngine {
             computed.append(HonestyItem(
                 id: "file-missing-markers",
                 category: "this-file",
-                title: "\(missingRsids.count) of \(report.hits.count) catalog markers are not on this chip",
-                explanation: "These curated markers cannot be assessed from this file at all: \(preview)\(missingRsids.count > 24 ? ", …" : ""). Their absence is a property of the chip version, not of your genome.",
-                pmidNote: "Chip-version manifests differ; see the QC tab's fingerprint",
+                title: "\(missingRsids.count) of \(report.hits.count) catalog markers are absent from the file",
+                explanation: "These curated markers cannot be assessed from this file at all: \(preview)\(missingRsids.count > 24 ? ", …" : ""). Filtering, chip design, or an incomplete export can leave a site out. The missing entry cannot establish which letters you carry.",
+                pmidNote: "See Genome Quality Control for coverage and skipped records.",
                 navHint: nil
             ))
         }
@@ -47,7 +47,7 @@ enum HonestyEngine {
                 id: "file-strand-unresolved",
                 category: "this-file",
                 title: "\(strandAmbiguousRsids.count) catalog observations are strand-unresolved",
-                explanation: "Calls are present for these loci, but their orientation cannot be validated from this file and the shipped catalog alone: \(preview)\(strandAmbiguousRsids.count > 24 ? ", …" : ""). They are withheld rather than counted as matched or not on this chip.",
+                explanation: "Calls are present for these loci, but their orientation cannot be validated from this file and the shipped catalog alone: \(preview)\(strandAmbiguousRsids.count > 24 ? ", …" : ""). They are withheld rather than counted as matched or absent from the file.",
                 pmidNote: "A/T and C/G loci require a separately validated orientation manifest",
                 navHint: nil
             ))
@@ -80,7 +80,7 @@ enum HonestyEngine {
         }
 
         // 5. QC warnings gate interpretation visibly.
-        let qcWarnings = qc.checks.filter { $0.grade != .pass }
+        let qcWarnings = qc.checks.filter { $0.grade == .warn || $0.grade == .fail }
         for check in qcWarnings {
             computed.append(HonestyItem(
                 id: "qc-\(check.id)",
@@ -110,26 +110,20 @@ enum HonestyEngine {
                 id: "file-no-y",
                 category: "this-file",
                 title: "No Y-chromosome rows in this file",
-                explanation: "Either the sample is XX or the vendor omitted Y probes; paternal-line analysis is not possible from this file.",
-                pmidNote: "Vendor chip property / inferred sex: \(report.genome.inferredSex)",
+                explanation: "This file contains no Y rows. Chip design and export choices affect which chromosomes appear.",
+                pmidNote: "Sex chromosome observations: \(report.genome.inferredSex)",
                 navHint: nil
             ))
         }
 
-        // 7. Euro-bias banner condition (feature 8b): fires when the user's
-        //    estimated European share is under 50% — most catalog content and
-        //    all percentiles lean on European-ancestry discovery cohorts.
-        //    2.1: the reference-panel admixture EUR estimate is the better
-        //    number when available; the 36-AIM sketch remains the fallback.
-        let euroShare = admixtureEuropeanShare(report) ?? report.ancestry.shares["european"] ?? 0
-        let hasEstimate = !report.ancestry.shares.isEmpty || admixtureEuropeanShare(report) != nil
-        let bannerFires = hasEstimate && euroShare < 0.5
-        if bannerFires {
+        // Legacy single-population likelihoods do not estimate mixture shares.
+        let transferNote = euroBiasBanner(report: report)
+        if let transferNote {
             computed.append(HonestyItem(
                 id: "ancestry-transfer",
                 category: "statistical",
-                title: "Your estimated ancestry mix reduces predictive value here",
-                explanation: "Most variants and all percentiles in this app were discovered in European-ancestry cohorts; your estimated ancestry (\(report.ancestry.confidence)) is majority non-European, so effect sizes and percentiles transfer imperfectly. Cards tagged multi-ancestry or with matching derived-ancestry tags are the most reliable for you.",
+                title: "Population representation in research",
+                explanation: transferNote,
                 pmidNote: "Martin 2019 (PMID 30926966) — PRS transferability",
                 navHint: "polygenic"
             ))
@@ -144,33 +138,14 @@ enum HonestyEngine {
             strandAmbiguousMarkerRsids: strandAmbiguousRsids,
             underCoveredPanels: under.map(\.id),
             qcWarnings: qcWarnings.map(\.id),
-            euroBiasBannerFires: bannerFires
+            euroBiasBannerFires: transferNote != nil
         )
     }
 
-    /// 2.1: European share from the reference-panel admixture when computed.
-    static func admixtureEuropeanShare(_ report: AnalysisReport) -> Double? {
-        guard let adm = report.admixture, !adm.insufficient else { return nil }
-        return adm.continental.first { $0.id == "EUR" }?.share
-    }
-
-    /// Per-view banner text (feature 8a). Returns nil when the banner should
-    /// not fire for this user.
     static func euroBiasBanner(report: AnalysisReport) -> String? {
-        let sketchShare = report.ancestry.shares["european"]
-        let euroShare = admixtureEuropeanShare(report) ?? sketchShare ?? 0
-        guard admixtureEuropeanShare(report) != nil || sketchShare != nil, euroShare < 0.5 else { return nil }
-        if let adm = report.admixture, !adm.insufficient {
-            return "Most variants and all percentiles here were discovered in European-ancestry cohorts; predictive value for your estimated ancestry mix is reduced. The estimate itself is approximate (\(adm.markersUsed) reference-panel markers)."
-        }
-        return "Most variants and all percentiles here were discovered in European-ancestry cohorts; predictive value for your estimated ancestry mix is reduced. The estimate itself is approximate (\(report.ancestry.usedMarkers) ancestry-informative markers)."
-    }
-
-    /// Feature 4 pairing: fires when a panel's reference population disagrees
-    /// with the user's own majority ancestry estimate.
-    static func referenceMismatchBanner(score: CalibratedPolygenicScore, report: AnalysisReport) -> String? {
-        guard let top = report.ancestry.shares.max(by: { $0.value < $1.value })?.key else { return nil }
-        guard score.referencePopulation != top else { return nil }
-        return "Percentile computed against \(score.referencePopulation) reference frequencies, which is not your estimated majority ancestry (\(top)) — treat the number as a rougher sketch."
+        guard let admixture = report.admixture, !admixture.insufficient,
+              let european = admixture.continental.first(where: { $0.id == "EUR" }),
+              european.share < 0.5 else { return nil }
+        return "The reference-panel model gives the European component less than half of its fitted weight across \(admixture.markersUsed) markers. The score panels use the same European comparison for every file. Study populations and reference frequencies affect how a score compares across groups."
     }
 }

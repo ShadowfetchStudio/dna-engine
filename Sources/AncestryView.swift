@@ -108,7 +108,7 @@ struct AncestryView: View {
                     }
                 }
             }
-            Text("Maximum-likelihood mixture of your genotypes against reference allele frequencies; intervals are seeded-bootstrap 95% ranges. Continental estimates are the robust tier of this model.")
+            Text("The model compares letters in your file with allele frequencies in the reference groups. The ranges show how estimates vary when the included markers are resampled.")
                 .font(.caption)
                 .foregroundStyle(Theme.textMed)
         }
@@ -175,7 +175,7 @@ struct AncestryView: View {
                         .font(.headline)
                         .foregroundStyle(Theme.textHi)
                     Spacer()
-                    Text(adm.withinEuropeanApplicable ? "±10–15 pp RESOLUTION" : "NOT COMPUTED")
+                    Text(adm.withinEuropeanApplicable ? "MODEL ESTIMATE" : "NOT COMPUTED")
                         .font(.system(size: 10, weight: .bold, design: .monospaced))
                         .foregroundStyle(Theme.warning)
                 }
@@ -212,7 +212,7 @@ struct AncestryView: View {
                     .background(Capsule().fill(asjBandColor(asj.band).opacity(0.14)))
             }
 
-            if asj.band != "not-assessed" && asj.band != "insufficient-markers" {
+            if asj.hasEstimate {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Text(String(format: "%.1f%%", asj.sharePercent))
                         .font(.system(size: 26, weight: .bold, design: .monospaced))
@@ -221,10 +221,10 @@ struct AncestryView: View {
                         .font(.caption.monospaced())
                         .foregroundStyle(Theme.textLow)
                 }
-                Text("Estimated Ashkenazi-like share of the whole genome, from the joint within-European fit — the Ashkenazi reference is fitted together with the Southern-European references so the two cannot masquerade as each other.")
+                Text("Estimated Ashkenazi-like share of the whole genome, from a model that estimates several European reference shares together. Similar reference groups are difficult to distinguish.")
                     .font(.caption)
                     .foregroundStyle(Theme.textMed)
-                Text(String(format: "Founder-subset likelihood ratio vs NW-European reference: %.1f over %d of %d informative markers (positive favors ASJ-like).", asj.logLikelihoodRatio, asj.markersUsed, asj.markersTotal))
+                Text(String(format: "Founder-subset log-likelihood ratio vs non-Finnish European reference: %.1f over %d of %d informative markers (positive favors ASJ-like).", asj.logLikelihoodRatio, asj.markersUsed, asj.markersTotal))
                     .font(.caption.monospaced())
                     .foregroundStyle(Theme.textLow)
             } else {
@@ -273,10 +273,15 @@ struct AncestryView: View {
                     .foregroundStyle(Theme.warning)
             }
 
-            PCAScatterPlotView(report: report.ancestryPCA)
-            Text("Honesty note: your point is a weighted blend of fixed population centroids driven by the likelihood shares below — a visual aid, not a principal-component analysis of your genotypes. Real PCA requires individual-level reference genotype panels this offline app does not ship.")
-                .font(.caption)
-                .foregroundStyle(Theme.textMed)
+            if !report.ancestry.shares.isEmpty {
+                PCAScatterPlotView(report: report.ancestryPCA)
+                Text("The point shows a weighted average of fixed reference centroids. Its position reflects this small panel’s likelihoods. The plot does not calculate principal components from your genotypes.")
+                    .font(.caption)
+                    .foregroundStyle(Theme.textMed)
+            } else {
+                Text("Too few usable markers for a sample position.")
+                    .foregroundStyle(Theme.textMed)
+            }
 
             ForEach(sortedLegacyShares, id: \.key) { pop, share in
                 VStack(alignment: .leading, spacing: 5) {
@@ -305,7 +310,7 @@ struct AncestryView: View {
                     Text(note).foregroundStyle(Theme.textMed).font(.caption)
                 }
             }
-            Text("Evaluated \(report.ancestry.usedMarkers) published Ancestry Informative Markers (AIMs); \(report.ancestry.missingMarkers) missing on this chip.")
+            Text("Evaluated \(report.ancestry.usedMarkers) published Ancestry Informative Markers (AIMs); \(report.ancestry.missingMarkers) absent or unusable.")
                 .foregroundStyle(Theme.textLow)
                 .font(.caption.monospaced())
         }
@@ -325,7 +330,7 @@ struct AncestryView: View {
                 .foregroundStyle(Theme.textHi)
 
             bullet("Markers actually used: \(adm.markersUsed.formatted()) of \(adm.markersTotal.formatted()) panel markers — \(adm.palindromicDropped) palindromic (A/T, C/G) sites were dropped because strand orientation can never be verified from array data, and \(adm.mismatchDropped) allele mismatches were dropped rather than guessed.")
-            bullet("Continental percentages are robust. Within-European percentages are approximate at best — treat them as ±10–15 percentage points. Intra-European genetic differentiation is tiny (Fst ≈ 0.001–0.01); no marker set this size can call countries.")
+            bullet("Closely related reference groups can produce similar results. The intervals do not measure reference-panel bias or establish how accurately a percentage describes an individual.")
             bullet("Recent admixture blurs everything: a parent or grandparent from a different region shifts every component in ways a frequency-mixture model cannot fully separate.")
             bullet("Reference panels are samples, not censuses: 1000 Genomes populations and gnomAD groups stand in for regions they only partially represent. The MID reference is small (supporting evidence only), and the AMR reference is itself recently admixed.")
             bullet("These are ancestry signals — not a passport, nationality, ethnicity, religion, or identity. Nothing here says what anyone 'is'.")

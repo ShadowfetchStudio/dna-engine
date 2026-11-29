@@ -184,6 +184,9 @@ enum VaultCheckMain {
 
         let workspaceRoot = root.appendingPathComponent("generation-guard", isDirectory: true)
         AppPaths.overrideSupport = workspaceRoot
+        let privateRoot = try AppPaths.requireSafeSupportDirectory()
+        let backupFlag = try privateRoot.resourceValues(forKeys: [.isExcludedFromBackupKey])
+        expect(backupFlag.isExcludedFromBackup == true, "workspace must be excluded from system backups")
 
         let symlinkTarget = root.appendingPathComponent("symlink-target", isDirectory: true)
         try FileManager.default.createDirectory(at: symlinkTarget, withIntermediateDirectories: true)

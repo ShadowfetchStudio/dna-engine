@@ -45,6 +45,7 @@ final class OfflinePDFRenderer: NSObject, WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        guard webView === self.webView else { return }
         finish(.failure(error))
     }
 
@@ -53,6 +54,7 @@ final class OfflinePDFRenderer: NSObject, WKNavigationDelegate {
         didFailProvisionalNavigation navigation: WKNavigation!,
         withError error: Error
     ) {
+        guard webView === self.webView else { return }
         finish(.failure(error))
     }
 
@@ -64,9 +66,14 @@ final class OfflinePDFRenderer: NSObject, WKNavigationDelegate {
         let url = navigationAction.request.url
         let isLocalDocument = url == nil || url?.scheme == "about"
         decisionHandler(isLocalDocument ? .allow : .cancel)
-        if !isLocalDocument {
+        if !isLocalDocument, webView === self.webView {
             finish(.failure(OfflinePDFError.externalNavigationBlocked))
         }
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        guard webView === self.webView else { return }
+        finish(.failure(OfflinePDFError.rendererStopped))
     }
 
     private func finish(_ result: Result<Data, Error>) {
@@ -82,8 +89,12 @@ final class OfflinePDFRenderer: NSObject, WKNavigationDelegate {
 
 enum OfflinePDFError: LocalizedError {
     case externalNavigationBlocked
+    case rendererStopped
 
     var errorDescription: String? {
-        "PDF rendering blocked an unexpected external navigation."
+        switch self {
+        case .externalNavigationBlocked: return "PDF rendering blocked an unexpected external navigation."
+        case .rendererStopped: return "The local PDF renderer stopped before the report was ready. You can try exporting again."
+        }
     }
 }

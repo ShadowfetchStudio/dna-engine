@@ -37,7 +37,7 @@ enum ReportExport {
         let md = fullReportMarkdown(report)
         switch format {
         case .markdown: return md
-        case .html: return htmlWrap(markdown: md, title: "DNA Engine Report — \(report.genome.fileName)")
+        case .html: return htmlWrap(markdown: md, title: "DNA Engine Research Report")
         }
     }
 
@@ -45,11 +45,12 @@ enum ReportExport {
         var md: [String] = []
         let honesty = HonestyEngine.build(report: report, qc: report.qc)
 
-        md.append("# DNA Engine 3.0 — Private Genomics Research Report")
+        md.append("# DNA Engine — Private Genomics Research Report")
         md.append("")
-        md.append("File: `\(report.genome.fileName)` · Platform: `\(report.genome.vendor)` · Build detected: `\(report.qc.buildCall)`")
-        md.append("Total rows: **\(report.genome.snpCount.formatted())** · Called: **\(report.genome.calledCount.formatted())** · No-calls: **\(report.genome.noCallCount.formatted())** · Inferred sex: **\(report.genome.inferredSex)**")
-        md.append("Catalog: **\(report.catalogCoverage.matched)** matched · **\(report.catalogCoverage.noCall)** no-call · **\(report.catalogCoverage.missing)** not on this chip · **\(report.catalogCoverage.strandAmbiguous)** strand-unresolved — every domain section below reports these buckets separately.")
+        md.append("Platform: `\(report.genome.vendor)` · Build detected: `\(report.qc.buildCall)`")
+        md.append("Total rows: **\(report.genome.snpCount.formatted())** · Called: **\(report.genome.calledCount.formatted())** · No-calls: **\(report.genome.noCallCount.formatted())** · Sex chromosome observations: **\(report.genome.inferredSex)**")
+        md.append(report.catalogCoverage.readingSummary)
+        md.append("Catalog: **\(report.catalogCoverage.matched)** matched · **\(report.catalogCoverage.noCall)** no-call · **\(report.catalogCoverage.missing)** absent from the file · **\(report.catalogCoverage.strandAmbiguous)** strand-unresolved — every domain section below reports these buckets separately.")
         md.append("")
         md.append("> **Educational, never diagnostic.** Computed 100% offline on this Mac from peer-reviewed literature. Not medical advice, not a diagnosis, never a reason to change any medication. Pharmacogenomic notes are conversation material for a physician or pharmacist.")
         md.append("")
@@ -65,7 +66,7 @@ enum ReportExport {
 
             md.append("## \(nav.title)")
             md.append("")
-            md.append("_\(matched.count)/\(hits.count) markers assessed · \(noCallCount) no-call · \(missingCount) not on this chip · \(strandAmbiguousCount) strand-unresolved._")
+            md.append("_\(matched.count)/\(hits.count) markers assessed · \(noCallCount) no-call · \(missingCount) absent from the file · \(strandAmbiguousCount) strand-unresolved._")
             md.append("")
             md.append("Observed genotypes are coverage receipts only. No single-marker genotype-to-outcome label or quantitative biological effect is produced.")
             md.append("")
@@ -114,7 +115,7 @@ enum ReportExport {
                 md.append("- Only \(s.usedSNPs)/\(s.totalSNPs) panel SNPs typed; no percentile shown.")
             } else {
                 md.append("### \(s.title) — \(s.percentile)th percentile (\(s.riskCategory))")
-                md.append("- Reference population: **\(s.referencePopulation)**\(s.referencePopulationIsFallback ? " (fallback — no calibration for your estimated majority ancestry)" : "") · \(s.usedSNPs)/\(s.totalSNPs) SNPs typed")
+                md.append("- Reference population: **\(s.referencePopulation)** (fixed illustrative benchmark) · \(s.usedSNPs)/\(s.totalSNPs) SNPs typed")
                 let spread = s.percentileByPopulation.sorted { $0.key < $1.key }
                     .map { "\($0.key) \($0.value)" }.joined(separator: " · ")
                 if !spread.isEmpty { md.append("- Percentile by reference population: \(spread)") }
@@ -161,9 +162,9 @@ enum ReportExport {
                 if let asj = adm.asj {
                     md.append("### Ashkenazi founder signal: \(asj.bandLabel)")
                     md.append("")
-                    if asj.band != "not-assessed" && asj.band != "insufficient-markers" {
+                    if asj.hasEstimate {
                         md.append("- Estimated Ashkenazi-like component: \(String(format: "%.1f%%", asj.sharePercent)) (95% CI \(String(format: "%.1f–%.1f%%", asj.ciLowPercent, asj.ciHighPercent))) from the joint within-European fit")
-                        md.append("- Founder-subset likelihood ratio (vs NW-European reference): \(String(format: "%.1f", asj.logLikelihoodRatio)) over \(asj.markersUsed) of \(asj.markersTotal) informative markers")
+                        md.append("- Founder-subset log-likelihood ratio (vs non-Finnish European reference): \(String(format: "%.1f", asj.logLikelihoodRatio)) over \(asj.markersUsed) of \(asj.markersTotal) informative markers")
                     } else {
                         md.append("- \(asj.markersUsed) of \(asj.markersTotal) founder-signal markers usable on this file.")
                     }
@@ -171,7 +172,7 @@ enum ReportExport {
                     md.append("")
                 }
             }
-            md.append("These estimates are an ancestry signal against specific reference panels — not a passport, nationality, ethnicity, or identity label. Sub-continental resolution is ±10–15 percentage points at best.")
+            md.append("These estimates are an ancestry signal against specific reference panels — not a passport, nationality, ethnicity, or identity label. The intervals reflect marker resampling. They do not measure reference-panel bias or a verified margin of error for an individual.")
             md.append("")
             md.append("Reference sources:")
             for f in adm.sourceFootnotes {
@@ -230,7 +231,7 @@ enum ReportExport {
     static func pgxClinicalBriefHTML(_ report: AnalysisReport) -> String {
         var body: [String] = []
         body.append("<h1>PGx Research Observation Sheet</h1>")
-        body.append("<p><strong>File:</strong> \(escape(report.genome.fileName)) · <strong>Platform:</strong> \(escape(report.genome.vendor)) · <strong>Build detected:</strong> \(escape(report.qc.buildCall))</p>")
+        body.append("<p><strong>Platform:</strong> \(escape(report.genome.vendor)) · <strong>Build detected:</strong> \(escape(report.qc.buildCall))</p>")
         body.append("<p class='banner'><strong>Consumer-array research observations only. No star allele, diplotype, phenotype, medication response, or clinical action is inferred.</strong></p>")
 
         for observation in report.pharmacogenomics.geneObservations {
@@ -258,7 +259,7 @@ enum ReportExport {
         <html lang="en">
         <head>
         <meta charset="UTF-8">
-        <meta http-equiv="Content-Security-Policy" content="default-src 'none'">
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
         <title>PGx Research Observation Sheet</title>
         <style>
             body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #111; max-width: 800px; margin: 0 auto; padding: 32px; line-height: 1.45; }
@@ -306,15 +307,17 @@ enum ReportExport {
             }
             admixture["withinEuropeanNote"] = adm.withinEuropeanNote
             if let asj = adm.asj {
-                admixture["asjFounderSignal"] = [
+                var signal: [String: Any] = [
                     "band": asj.band,
-                    "sharePercent": asj.sharePercent,
-                    "ciLowPercent": asj.ciLowPercent,
-                    "ciHighPercent": asj.ciHighPercent,
                     "markersUsed": asj.markersUsed,
                     "markersTotal": asj.markersTotal,
                     "framing": asj.framing,
                 ]
+                let assessed = asj.hasEstimate
+                signal["sharePercent"] = assessed ? asj.sharePercent as Any : NSNull()
+                signal["ciLowPercent"] = assessed ? asj.ciLowPercent as Any : NSNull()
+                signal["ciHighPercent"] = assessed ? asj.ciHighPercent as Any : NSNull()
+                admixture["asjFounderSignal"] = signal
             }
             admixture["sourceFootnotes"] = adm.sourceFootnotes
         } else {
@@ -322,11 +325,12 @@ enum ReportExport {
         }
         let payload: [String: Any] = [
             "genome": [
-                "fileName": report.genome.fileName,
                 "vendor": report.genome.vendor,
                 "calledCount": report.genome.calledCount,
-                "inferredSex": report.genome.inferredSex,
-                "autosomalHet": report.genome.autosomalHet,
+                "sexChromosomeObservations": report.genome.inferredSex,
+                "autosomalHet": report.genome.autosomalHet.map { $0 as Any } ?? NSNull(),
+                "autosomalCalledCount": report.genome.autosomalCalledCount.map { $0 as Any } ?? NSNull(),
+                "autosomalHeterozygousCount": report.genome.autosomalHeterozygousCount.map { $0 as Any } ?? NSNull(),
             ],
             "catalogMatched": report.catalogCoverage.matched,
             "catalogNoCall": report.catalogCoverage.noCall,
@@ -404,7 +408,7 @@ enum ReportExport {
         <html lang="en">
         <head>
         <meta charset="UTF-8">
-        <meta http-equiv="Content-Security-Policy" content="default-src 'none'">
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
         <title>\(escape(title))</title>
         <style>
             body { font-family: -apple-system, Helvetica, Arial, sans-serif; color: #111; background: #fff; max-width: 860px; margin: 0 auto; padding: 36px; line-height: 1.5; }

@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import zlib
 
@@ -39,16 +40,19 @@ struct GenomeImportOptions: Equatable {
     static let standard = GenomeImportOptions()
 
     let selectedVCFSample: String?
+    let requireExplicitVCFSample: Bool
     let minimumAcceptedRecords: Int
     let limits: GenomeImportLimits
 
     init(
         selectedVCFSample: String? = nil,
+        requireExplicitVCFSample: Bool = false,
         minimumAcceptedRecords: Int = 500,
         limits: GenomeImportLimits = .standard
     ) {
         precondition(minimumAcceptedRecords >= 0)
         self.selectedVCFSample = selectedVCFSample
+        self.requireExplicitVCFSample = requireExplicitVCFSample
         self.minimumAcceptedRecords = minimumAcceptedRecords
         self.limits = limits
     }
@@ -168,6 +172,7 @@ struct GenomeImportReceipt: Codable, Equatable {
 
 enum GenomeImportError: LocalizedError, Equatable {
     case sourceIsNotRegularFile
+    case sourceIsNotLocal
     case cannotReadSource(String)
     case inputLimitExceeded(actual: Int, limit: Int)
     case expandedLimitExceeded(actual: Int?, limit: Int)
@@ -182,6 +187,8 @@ enum GenomeImportError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
+        case .sourceIsNotLocal:
+            return "Choose a downloaded file on a local drive. Copy it out of iCloud Drive or a network share first."
         case .sourceIsNotRegularFile:
             return "The selected genome source is not a regular file."
         case .cannotReadSource(let message):
@@ -224,17 +231,7 @@ enum GenomeSourceDecoder {
     static func decode(request: GenomeImportRequest) throws -> DecodedGenomeSource {
         let url = request.sourceURL
         let limits = request.options.limits
-        let values: URLResourceValues
-        do {
-            values = try url.resourceValues(forKeys: [.isRegularFileKey])
-        } catch {
-            throw GenomeImportError.cannotReadSource(error.localizedDescription)
-        }
-        guard values.isRegularFile == true else {
-            throw GenomeImportError.sourceIsNotRegularFile
-        }
-
-        let data = try readBounded(url: url, limit: limits.maximumInputBytes)
+        let data = try readLocalSource(url: url, limit: limits.maximumInputBytes)
         return try decode(data: data, displayName: url.lastPathComponent, options: request.options)
     }
 
@@ -341,17 +338,42 @@ enum GenomeSourceDecoder {
         return .plainText
     }
 
-    private static func readBounded(url: URL, limit: Int) throws -> Data {
+    /// Shared by primary, comparison and legacy imports. A provider placeholder
+    /// can initiate a download when opened, so inspect its metadata first.
+    static func readLocalSource(url: URL, limit: Int) throws -> Data {
+        guard url.isFileURL else { throw GenomeImportError.sourceIsNotLocal }
         do {
-            let handle = try FileHandle(forReadingFrom: url)
+            let values = try url.resourceValues(forKeys: [.volumeIsLocalKey, .isUbiquitousItemKey])
+            guard values.volumeIsLocal == true, values.isUbiquitousItem != true else {
+                throw GenomeImportError.sourceIsNotLocal
+            }
+            var info = stat()
+            guard lstat(url.path, &info) == 0 else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
+            guard info.st_mode & S_IFMT == S_IFREG else { throw GenomeImportError.sourceIsNotRegularFile }
+            guard info.st_flags & UInt32(SF_DATALESS) == 0 else { throw GenomeImportError.sourceIsNotLocal }
+
+            let fd = Darwin.open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+            guard fd >= 0 else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
+            let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
             defer { try? handle.close() }
-            let data = try handle.read(upToCount: limit + 1) ?? Data()
-            guard data.count <= limit else {
-                throw GenomeImportError.inputLimitExceeded(actual: data.count, limit: limit)
+            guard fstat(fd, &info) == 0 else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
+            guard info.st_mode & S_IFMT == S_IFREG else { throw GenomeImportError.sourceIsNotRegularFile }
+            guard info.st_size <= limit else {
+                throw GenomeImportError.inputLimitExceeded(actual: Int(info.st_size), limit: limit)
+            }
+            var data = Data()
+            while let chunk = try handle.read(upToCount: 64 * 1024), !chunk.isEmpty {
+                try Task.checkCancellation()
+                guard chunk.count <= limit - data.count else {
+                    throw GenomeImportError.inputLimitExceeded(actual: data.count + chunk.count, limit: limit)
+                }
+                data.append(chunk)
             }
             return data
         } catch let error as GenomeImportError {
             throw error
+        } catch is CancellationError {
+            throw CancellationError()
         } catch {
             throw GenomeImportError.cannotReadSource(error.localizedDescription)
         }

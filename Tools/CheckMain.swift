@@ -31,9 +31,13 @@ struct CheckMain {
         case "fixture":
             guard args.count > 2 else { fail("fixture needs a path") }
             runFixture(path: args[2])
+        case "analysis-accuracy-checks":
+            runAnalysisAccuracyChecks()
         case "parser-checks":
             guard args.count > 2 else { fail("parser-checks needs the multisample VCF fixture path") }
             runParserChecks(fixturePath: args[2])
+        case "export-checks":
+            do { try checkPrivateExports() } catch { fail("export checks: \(error)") }
         case "clinician-sheet":
             runClinicianSheet()
         case "report-md":
@@ -269,7 +273,7 @@ struct CheckMain {
         reportChecks["pgxNoPhenotypeCalls"] = report.pharmacogenomics.assessedGenes.values.allSatisfy { $0 == .indeterminate }
         reportChecks["pgxNoAlerts"] = report.pharmacogenomics.highRiskDrugCount == 0
         reportChecks["coverageBucketsExplicit"] = md.contains("strand-unresolved")
-            && md.contains("not on this chip")
+            && md.contains("absent from the file")
             && md.contains("no-call")
         reportChecks["markerDetailsNonDirective"] = report.hits
             .filter { $0.coverage == .matched }
@@ -464,6 +468,19 @@ struct CheckMain {
             try? FileManager.default.removeItem(at: sandbox)
             try FileManager.default.createDirectory(at: sandbox, withIntermediateDirectories: true)
             defer { try? FileManager.default.removeItem(at: sandbox) }
+
+            let localVCF = sandbox.appendingPathComponent("local.vcf")
+            try Data(fixture.utf8).write(to: localVCF)
+            let parsedFile = try GenomeParser.parse(url: localVCF, options: testOptions)
+            parserRequire(parsedFile.calls.count == defaulted.calls.count, "local VCF lost calls")
+            let linked = sandbox.appendingPathComponent("linked.vcf")
+            try FileManager.default.createSymbolicLink(at: linked, withDestinationURL: localVCF)
+            parserExpectImportError("symbolic link import", operation: {
+                _ = try GenomeParser.parse(url: linked, options: testOptions)
+            }, matches: { $0 == .sourceIsNotRegularFile })
+            parserExpectImportError("non-file import", operation: {
+                _ = try GenomeSourceDecoder.readLocalSource(url: URL(string: "fixture://sample/genome.vcf")!, limit: 1024)
+            }, matches: { $0 == .sourceIsNotLocal })
 
             let gzipURL = sandbox.appendingPathComponent("renamed-as-text.txt")
             let zipURL = sandbox.appendingPathComponent("archive-without-extension.raw")

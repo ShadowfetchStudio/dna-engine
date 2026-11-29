@@ -78,9 +78,9 @@
     }
   },
   "ancestry" : {
-    "europeanShare4" : 0.0044000000000000003,
-    "top" : "middle_eastern",
-    "used" : 36
+    "europeanShare4" : 0.00089999999999999998,
+    "top" : "south_asian",
+    "used" : 33
   },
   "buildDetected" : "GRCh37\/hg19",
   "calibDebug" : {
@@ -667,23 +667,22 @@
     "compoundFindings" : 0,
     "emptyCaveats" : 0,
     "filterRailProbe" : 189,
-    "tier1" : 3,
+    "tier1" : 0,
     "tier1Ids" : [
-      "score-cad",
-      "score-caffeine_sensitivity",
-      "score-homocysteine"
+
     ],
     "tier2" : 0,
     "tier3" : 1
   },
   "honesty" : {
-    "computedCount" : 10,
+    "computedCount" : 11,
     "euroBiasBannerFires" : true,
     "missingMarkerCount" : 3,
     "staticCount" : 17,
     "strandAmbiguousMarkerCount" : 49,
     "underCoveredPanels" : [
       "bmi",
+      "iron_overload",
       "t2d",
       "venous_thrombosis"
     ]
@@ -695,14 +694,14 @@
       "category" : "Insufficient chip coverage",
       "insufficient" : true,
       "percentile" : null,
-      "referencePopulation" : "middle_eastern",
+      "referencePopulation" : "european",
       "total" : 4,
       "used" : 2
     },
     "bone" : {
-      "category" : "Typical Population Baseline",
+      "category" : "Middle range of the reference model",
       "insufficient" : false,
-      "percentile" : 54,
+      "percentile" : 49,
       "percentileByPopulation" : {
         "african" : 82,
         "american" : 53,
@@ -712,14 +711,14 @@
         "oceanian" : 64,
         "south_asian" : 57
       },
-      "referencePopulation" : "middle_eastern",
+      "referencePopulation" : "european",
       "total" : 4,
       "used" : 4
     },
     "cad" : {
-      "category" : "Elevated Tendency",
+      "category" : "Middle range of the reference model",
       "insufficient" : false,
-      "percentile" : 75,
+      "percentile" : 72,
       "percentileByPopulation" : {
         "african" : 80,
         "american" : 73,
@@ -729,31 +728,31 @@
         "oceanian" : 81,
         "south_asian" : 78
       },
-      "referencePopulation" : "middle_eastern",
+      "referencePopulation" : "european",
       "total" : 8,
       "used" : 7
     },
     "caffeine_sensitivity" : {
-      "category" : "Elevated Tendency",
+      "category" : "Upper range of the reference model",
       "insufficient" : false,
-      "percentile" : 96,
+      "percentile" : 97,
       "percentileByPopulation" : {
         "african" : 92,
         "american" : 97,
         "east_asian" : 96,
         "european" : 97,
-        "middle_eastern" : 96,
+        "middle_eastern" : 97,
         "oceanian" : 97,
         "south_asian" : 97
       },
-      "referencePopulation" : "middle_eastern",
+      "referencePopulation" : "european",
       "total" : 5,
-      "used" : 5
+      "used" : 4
     },
     "chronotype" : {
-      "category" : "Lower Than Average Tendency",
+      "category" : "Lower range of the reference model",
       "insufficient" : false,
-      "percentile" : 22,
+      "percentile" : 23,
       "percentileByPopulation" : {
         "african" : 15,
         "american" : 20,
@@ -763,14 +762,14 @@
         "oceanian" : 19,
         "south_asian" : 22
       },
-      "referencePopulation" : "middle_eastern",
+      "referencePopulation" : "european",
       "total" : 4,
       "used" : 3
     },
     "cognitive_reserve" : {
-      "category" : "Typical Population Baseline",
+      "category" : "Middle range of the reference model",
       "insufficient" : false,
-      "percentile" : 33,
+      "percentile" : 40,
       "percentileByPopulation" : {
         "african" : 49,
         "american" : 44,
@@ -780,14 +779,14 @@
         "oceanian" : 54,
         "south_asian" : 42
       },
-      "referencePopulation" : "middle_eastern",
+      "referencePopulation" : "european",
       "total" : 3,
       "used" : 3
     },
     "histamine_load" : {
-      "category" : "Lower Than Average Tendency",
+      "category" : "Lower range of the reference model",
       "insufficient" : false,
-      "percentile" : 10,
+      "percentile" : 9,
       "percentileByPopulation" : {
         "african" : 16,
         "american" : 10,
@@ -797,14 +796,14 @@
         "oceanian" : 17,
         "south_asian" : 12
       },
-      "referencePopulation" : "middle_eastern",
+      "referencePopulation" : "european",
       "total" : 4,
       "used" : 3
     },
     "homocysteine" : {
-      "category" : "Elevated Tendency",
+      "category" : "Upper range of the reference model",
       "insufficient" : false,
-      "percentile" : 91,
+      "percentile" : 87,
       "percentileByPopulation" : {
         "african" : 99,
         "american" : 83,
@@ -814,14 +813,14 @@
         "oceanian" : 99,
         "south_asian" : 96
       },
-      "referencePopulation" : "middle_eastern",
+      "referencePopulation" : "european",
       "total" : 4,
       "used" : 4
     },
     "inflammation" : {
-      "category" : "Typical Population Baseline",
+      "category" : "Middle range of the reference model",
       "insufficient" : false,
-      "percentile" : 38,
+      "percentile" : 31,
       "percentileByPopulation" : {
         "african" : 40,
         "american" : 44,
@@ -831,29 +830,20 @@
         "oceanian" : 58,
         "south_asian" : 51
       },
-      "referencePopulation" : "middle_eastern",
+      "referencePopulation" : "european",
       "total" : 3,
       "used" : 2
     },
     "iron_overload" : {
-      "category" : "Typical Population Baseline",
-      "insufficient" : false,
-      "percentile" : 31,
-      "percentileByPopulation" : {
-        "african" : 7,
-        "american" : 29,
-        "east_asian" : 39,
-        "european" : 30,
-        "middle_eastern" : 31,
-        "oceanian" : 23,
-        "south_asian" : 37
-      },
-      "referencePopulation" : "middle_eastern",
+      "category" : "Insufficient chip coverage",
+      "insufficient" : true,
+      "percentile" : null,
+      "referencePopulation" : "european",
       "total" : 4,
-      "used" : 3
+      "used" : 2
     },
     "longevity" : {
-      "category" : "Typical Population Baseline",
+      "category" : "Middle range of the reference model",
       "insufficient" : false,
       "percentile" : 70,
       "percentileByPopulation" : {
@@ -865,14 +855,14 @@
         "oceanian" : 65,
         "south_asian" : 69
       },
-      "referencePopulation" : "middle_eastern",
+      "referencePopulation" : "european",
       "total" : 5,
       "used" : 5
     },
     "power" : {
-      "category" : "Typical Population Baseline",
+      "category" : "Middle range of the reference model",
       "insufficient" : false,
-      "percentile" : 43,
+      "percentile" : 47,
       "percentileByPopulation" : {
         "african" : 17,
         "american" : 36,
@@ -882,7 +872,7 @@
         "oceanian" : 32,
         "south_asian" : 45
       },
-      "referencePopulation" : "middle_eastern",
+      "referencePopulation" : "european",
       "total" : 3,
       "used" : 3
     },
@@ -890,7 +880,7 @@
       "category" : "Insufficient chip coverage",
       "insufficient" : true,
       "percentile" : null,
-      "referencePopulation" : "middle_eastern",
+      "referencePopulation" : "european",
       "total" : 7,
       "used" : 3
     },
@@ -898,14 +888,14 @@
       "category" : "Insufficient chip coverage",
       "insufficient" : true,
       "percentile" : null,
-      "referencePopulation" : "middle_eastern",
+      "referencePopulation" : "european",
       "total" : 4,
       "used" : 2
     },
     "vo2max" : {
-      "category" : "Typical Population Baseline",
+      "category" : "Middle range of the reference model",
       "insufficient" : false,
-      "percentile" : 37,
+      "percentile" : 40,
       "percentileByPopulation" : {
         "african" : 19,
         "american" : 37,
@@ -915,7 +905,7 @@
         "oceanian" : 30,
         "south_asian" : 36
       },
-      "referencePopulation" : "middle_eastern",
+      "referencePopulation" : "european",
       "total" : 5,
       "used" : 5
     }
@@ -1163,10 +1153,10 @@
   "qc" : {
     "build" : "pass",
     "callRate" : "pass",
-    "chip" : "pass",
+    "chip" : "info",
     "clustering" : "warn",
-    "het" : "pass",
-    "sex" : "pass",
+    "het" : "info",
+    "sex" : "info",
     "strand" : "pass"
   },
   "reportChecks" : {
@@ -1194,7 +1184,7 @@
     "longestMb" : 19.899999999999999,
     "plantedDetected" : true
   },
-  "sex" : "Likely XX (Female)",
+  "sex" : "X: 302 called · Y: 0 called",
   "strandAmbiguous" : [
     "rs1042522",
     "rs1042714",

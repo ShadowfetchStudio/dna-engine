@@ -6,6 +6,7 @@ enum Vendor: String {
     case myHeritage = "MyHeritage"
     case ftdna = "FamilyTreeDNA"
     case livingDNA = "LivingDNA"
+    case vcf = "VCF (provider unspecified)"
     case nebula = "Nebula Genomics / VCF"
     case generic = "Generic raw DNA"
 }
@@ -128,7 +129,7 @@ enum GenomeParser {
     ) throws -> ParsedGenome {
         let lines = text.split(omittingEmptySubsequences: false, whereSeparator: { $0.isNewline })
         var vendor = Vendor.generic
-        var buildHint = "GRCh37 / hg19 (typical consumer arrays)"
+        var buildHint = "Reference build unspecified"
         var headerSeen = false
         var format = GenomeTextFormat.unknown
         var calls = [String: SNPCall](minimumCapacity: 800_000)
@@ -152,13 +153,16 @@ enum GenomeParser {
             if line.isEmpty { continue }
             let lower = line.lowercased()
 
-            if lower.hasPrefix("#chrom") {
+            if lower.hasPrefix("#chrom\t") || lower.hasPrefix("#chrom ") {
+                guard sampleSelection == nil else {
+                    throw ParseError.malformedVCFHeader("A VCF sample header appeared after sample selection.")
+                }
                 headerSeen = true
                 format = .vcf
-                vendor = .nebula
                 sampleSelection = try selectVCFSample(
                     headerColumns: splitCols(line),
-                    requested: options.selectedVCFSample
+                    requested: options.selectedVCFSample,
+                    requireExplicit: options.requireExplicitVCFSample
                 )
                 if let selection = sampleSelection, selection.mode == .defaultedToFirst {
                     notices.append(GenomeImportNotice(
@@ -175,8 +179,13 @@ enum GenomeParser {
                 else if lower.contains("myheritage") { vendor = .myHeritage }
                 else if lower.contains("ftdna") || lower.contains("family tree dna") { vendor = .ftdna }
                 else if lower.contains("livingdna") || lower.contains("living dna") { vendor = .livingDNA }
-                else if lower.contains("fileformat=vcf") || lower.contains("nebula") { vendor = .nebula; format = .vcf }
+                else if lower.contains("nebula") { vendor = .nebula }
+                else if lower.hasPrefix("##fileformat=vcf") { format = .vcf }
                 
+                if lower.hasPrefix("#rsid") && isHeader(String(line.dropFirst())) {
+                    headerSeen = true
+                    format = detectFormat(line)
+                }
                 if lower.contains("grch38") || lower.contains("hg38") { buildHint = "GRCh38 / hg38" }
                 if lower.contains("grch37") || lower.contains("hg19") { buildHint = "GRCh37 / hg19" }
                 continue
@@ -191,13 +200,21 @@ enum GenomeParser {
             let cols = splitCols(line)
             if format == .unknown && looksLikeVCFRecord(cols) {
                 format = .vcf
-                vendor = .nebula
             }
 
             diagnostics.totalRecords += 1
             let disposition: RecordDisposition
             if format == .vcf {
-                if sampleSelection == nil {
+                if options.requireExplicitVCFSample && cols.count > 10 &&
+                    (sampleSelection == nil || sampleSelection?.mode == .implicitFirstColumn) {
+                    throw ParseError.malformedVCFHeader("Multisample VCF data requires a #CHROM header with unique sample names.")
+                }
+                if let selection = sampleSelection, !selection.availableSamples.isEmpty,
+                   cols.count != 9 + selection.availableSamples.count {
+                    disposition = .malformed("VCF sample column count differs from its #CHROM header.")
+                } else if let selection = sampleSelection {
+                    disposition = makeVCFCall(cols: cols, sampleColumn: selection.selectedColumn)
+                } else {
                     if let requested = options.selectedVCFSample {
                         throw ParseError.vcfHeaderRequiredForSample(requested)
                     }
@@ -214,8 +231,8 @@ enum GenomeParser {
                         ))
                         implicitSampleNoticeAdded = true
                     }
+                    disposition = makeVCFCall(cols: cols, sampleColumn: 9)
                 }
-                disposition = makeVCFCall(cols: cols, sampleColumn: sampleSelection!.selectedColumn)
             } else {
                 disposition = makeArrayCall(cols: cols, format: format)
             }
@@ -230,7 +247,9 @@ enum GenomeParser {
                 diagnostics.recordSkipped(.filtered, line: processed, message: message)
             case .accepted(let call):
                 if let existing = calls[call.rsid] {
-                    if existing == call {
+                    if existing.chromosome == call.chromosome, existing.position == call.position,
+                       (existing.allele1 == call.allele1 && existing.allele2 == call.allele2) ||
+                       (existing.allele1 == call.allele2 && existing.allele2 == call.allele1) {
                         diagnostics.recordSkipped(.duplicate, line: processed, message: "Duplicate \(call.rsid) repeats the accepted call.")
                     } else {
                         diagnostics.recordSkipped(.conflict, line: processed, message: "Conflicting duplicate \(call.rsid) was not substituted.")
@@ -250,9 +269,8 @@ enum GenomeParser {
         if options.selectedVCFSample != nil, format != .vcf {
             throw ParseError.sampleSelectionRequiresVCF
         }
-        if vendor == .generic {
-            vendor = inferVendor(format: format, sample: ordered.prefix(30).map(\.rsid))
-        }
+
+        if vendor == .generic && format == .vcf { vendor = .vcf }
 
         var chromIndex = [String: [SNPCall]]()
         for call in ordered {
@@ -286,6 +304,7 @@ enum GenomeParser {
         case tooFewSNPs(Int)
         case decompressionFailed(String)
         case malformedVCFHeader(String)
+        case vcfSampleChoiceRequired([String])
         case vcfSampleNotFound(requested: String, available: [String])
         case vcfHeaderRequiredForSample(String)
         case sampleSelectionRequiresVCF
@@ -300,6 +319,8 @@ enum GenomeParser {
                 return "Failed to decompress archive: \(msg)"
             case .malformedVCFHeader(let message):
                 return "The VCF sample header is malformed: \(message)"
+            case .vcfSampleChoiceRequired:
+                return "Choose the VCF sample to analyze."
             case .vcfSampleNotFound(let requested, let available):
                 return "VCF sample \(requested) was not found. Available samples: \(available.joined(separator: ", "))."
             case .vcfHeaderRequiredForSample(let requested):
@@ -374,13 +395,23 @@ enum GenomeParser {
         let lower = line.lowercased()
         if lower.contains("#chrom") || lower.contains("ref\talt") { return .vcf }
         if lower.contains("allele1") { return .ancestryAlleles }
-        if lower.contains("genotype") { return .genotype }
+        if lower.contains("genotype") || lower.contains("result") { return .genotype }
         return .unknown
     }
 
     private static func splitCols(_ line: String) -> [String] {
         if line.contains("\t") { return line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init) }
-        if line.contains(",") { return line.split(separator: ",", omittingEmptySubsequences: false).map(String.init) }
+        if line.contains(",") {
+            // Consumer genotype fields are scalar. Remove a single matched
+            // pair of CSV quotes; embedded quotes remain invalid field data.
+            return line.split(separator: ",", omittingEmptySubsequences: false).map {
+                let field = $0.trimmingCharacters(in: .whitespaces)
+                if field.count >= 2, field.first == "\"", field.last == "\"" {
+                    return String(field.dropFirst().dropLast())
+                }
+                return field
+            }
+        }
         return line.split(whereSeparator: { $0.isWhitespace }).map(String.init)
     }
 
@@ -411,7 +442,7 @@ enum GenomeParser {
                 a1 = left
                 a2 = right
             } else {
-                let gt = cols[3].replacingOccurrences(of: "\"", with: "").trimmingCharacters(in: .whitespaces)
+                let gt = cols[3].trimmingCharacters(in: .whitespaces)
                 guard gt.count == 2,
                       let left = parseArrayAllele(String(gt.prefix(1))),
                       let right = parseArrayAllele(String(gt.suffix(1))) else {
@@ -431,7 +462,7 @@ enum GenomeParser {
         guard cols.count >= 9, sampleColumn >= 9, cols.count > sampleColumn else {
             return .malformed("VCF record does not contain the selected sample column.")
         }
-        let chrom = normalizeChrom(cols[0])
+        let chrom = normalizeChrom(cols[0], consumerCodes: false)
         guard !chrom.isEmpty else { return .malformed("VCF chromosome is empty.") }
         guard let pos = Int(cols[1].trimmingCharacters(in: .whitespaces)), pos > 0 else {
             return .malformed("VCF position is not a positive integer.")
@@ -461,6 +492,13 @@ enum GenomeParser {
             .map(String.init)
         guard gtIndex < sampleFields.count, !sampleFields[gtIndex].isEmpty else {
             return .malformed("Selected VCF sample has no GT value at the FORMAT index.")
+        }
+        if let filterIndex = formatFields.firstIndex(of: "FT"), filterIndex < sampleFields.count {
+            let sampleFilter = sampleFields[filterIndex]
+            guard !sampleFilter.isEmpty else { return .malformed("Selected VCF sample has an empty FT field.") }
+            if sampleFilter != "." && sampleFilter != "PASS" {
+                return .filtered("Selected VCF sample failed its genotype filter (FT).")
+            }
         }
         let genotype = sampleFields[gtIndex]
         let separatorCount = genotype.reduce(into: 0) { count, character in
@@ -494,8 +532,8 @@ enum GenomeParser {
     }
 
     private static func parseArrayAllele(_ raw: String) -> Character? {
-        let t = raw.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "\"", with: "").uppercased()
-        guard t.count == 1, let base = t.first, "ACGT0-DI".contains(base) else { return nil }
+        let t = raw.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        guard t.count == 1, let base = t.first, "ACGT0-".contains(base) else { return nil }
         return base
     }
 
@@ -515,7 +553,8 @@ enum GenomeParser {
 
     private static func selectVCFSample(
         headerColumns: [String],
-        requested: String?
+        requested: String?,
+        requireExplicit: Bool
     ) throws -> VCFSampleSelectionReceipt {
         guard headerColumns.count >= 10,
               headerColumns[0].lowercased() == "#chrom",
@@ -537,6 +576,7 @@ enum GenomeParser {
                 mode: .explicitlySelected
             )
         }
+        if requireExplicit && samples.count > 1 { throw ParseError.vcfSampleChoiceRequired(samples) }
         let mode: VCFSampleSelectionMode = samples.count == 1 ? .onlySample : .defaultedToFirst
         return VCFSampleSelectionReceipt(
             availableSamples: samples,
@@ -546,21 +586,17 @@ enum GenomeParser {
         )
     }
 
-    private static func normalizeChrom(_ raw: String) -> String {
+    private static func normalizeChrom(_ raw: String, consumerCodes: Bool = true) -> String {
         var c = raw.trimmingCharacters(in: .whitespaces).uppercased()
         if c.hasPrefix("CHR") { c.removeFirst(3) }
-        if c == "23" { return "X" }
-        if c == "24" { return "Y" }
-        if c == "25" || c == "26" || c == "M" || c == "MTDNA" { return "MT" }
-        if c == "XY" { return "X" }
+        if consumerCodes {
+            if c == "23" { return "X" }
+            if c == "24" { return "Y" }
+            if c == "25" || c == "XY" { return "PAR" }
+            if c == "26" { return "MT" }
+        }
+        if c == "M" || c == "MTDNA" { return "MT" }
         return c
-    }
-
-    private static func inferVendor(format: GenomeTextFormat, sample: [String]) -> Vendor {
-        if format == .ancestryAlleles { return .ancestry }
-        if format == .vcf { return .nebula }
-        if sample.contains(where: { $0.hasPrefix("i") }) { return .ancestry }
-        return .generic
     }
 }
 
@@ -571,8 +607,8 @@ enum GenomeStats {
         var noCall = 0
         var autoHet = 0
         var autoCalled = 0
-        var xHet = 0
         var xCalled = 0
+        var yCalled = 0
 
         for call in parsed.ordered {
             chromCounts[call.chromosome, default: 0] += 1
@@ -586,23 +622,13 @@ enum GenomeStats {
                 if call.isHeterozygous { autoHet += 1 }
             } else if call.chromosome == "X" {
                 xCalled += 1
-                if call.isHeterozygous { xHet += 1 }
+            } else if call.chromosome == "Y" {
+                yCalled += 1
             }
         }
 
-        let het = autoCalled > 0 ? Double(autoHet) / Double(autoCalled) : 0
-        let xHetRate = xCalled > 0 ? Double(xHet) / Double(xCalled) : 0
-        let yCount = chromCounts["Y", default: 0]
-        let sex: String
-        if yCount > 200 && xHetRate < 0.08 {
-            sex = "Likely XY (Male)"
-        } else if xHetRate >= 0.12 {
-            sex = "Likely XX (Female)"
-        } else if yCount > 50 {
-            sex = "Likely XY (Male - low Y coverage)"
-        } else {
-            sex = "Sex-chromosome signal inconclusive"
-        }
+        let het = autoCalled > 0 ? Double(autoHet) / Double(autoCalled) : nil
+        let sexChromosomeSummary = "X: \(xCalled) called · Y: \(yCalled) called"
 
         return GenomeFile(
             sourcePath: sourcePath,
@@ -613,7 +639,9 @@ enum GenomeStats {
             calledCount: called,
             noCallCount: noCall,
             autosomalHet: het,
-            inferredSex: sex,
+            autosomalCalledCount: autoCalled,
+            autosomalHeterozygousCount: autoHet,
+            inferredSex: sexChromosomeSummary,
             chromosomeCounts: chromCounts,
             buildHint: parsed.buildHint
         )

@@ -67,8 +67,14 @@ struct MarkerBrowserView: View {
                 ScrollView {
                     LazyVStack(spacing: 10) {
                         ForEach(filteredHits) { hit in
-                            MarkerRow(hit: hit)
-                                .onTapGesture { engine.selectedHit = hit }
+                            Button {
+                                engine.selectedHit = hit
+                            } label: {
+                                MarkerRow(hit: hit)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("Opens this marker's result and research context")
                         }
                     }
                     .padding(16)
@@ -116,15 +122,15 @@ struct MarkerRow: View {
                     .font(.caption2.monospaced())
                     .foregroundStyle(Theme.textLow)
                 Spacer()
-                Text(hit.observed)
-                    .font(.system(size: 14, weight: .bold, design: .monospaced))
-                    .foregroundStyle(Theme.textHi)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(Theme.bgInset, in: RoundedRectangle(cornerRadius: 6))
-                Text("RAW CALL")
-                    .font(.system(size: 9, weight: .heavy, design: .monospaced))
-                    .foregroundStyle(Theme.teal)
+                if hit.coverage == .matched || hit.coverage == .strandAmbiguous {
+                    Text(hit.observed)
+                        .font(.system(size: 14, weight: .bold, design: .monospaced))
+                        .foregroundStyle(Theme.textHi)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Theme.bgInset, in: RoundedRectangle(cornerRadius: 6))
+                        .accessibilityLabel("Letters in file: \(hit.observed)")
+                }
             }
 
             Text(hit.title)
@@ -136,7 +142,7 @@ struct MarkerRow: View {
                 .foregroundStyle(Theme.textMed)
 
             HStack {
-                Text(hit.label)
+                Text(hit.coverage.readableName)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Theme.teal)
                 Text("·")
@@ -145,8 +151,6 @@ struct MarkerRow: View {
                     Text("·")
                     Text(tier.capitalized)
                 }
-                Text("·")
-                Text(hit.coverage.rawValue.capitalized)
                 if let transfer = hit.transferability {
                     TransferabilityBadge(raw: transfer)
                 }
@@ -188,9 +192,33 @@ struct TransferabilityBadge: View {
     }
 }
 
+private extension MarkerHit.Coverage {
+    var readableName: String {
+        switch self {
+        case .matched: return "Reading available"
+        case .noCall: return "No clear reading"
+        case .missing: return "Absent from this file"
+        case .strandAmbiguous: return "Reading withheld"
+        }
+    }
+}
+
 struct MarkerDetailView: View {
     var hit: MarkerHit
     @Environment(\.dismiss) private var dismiss
+
+    private var readingExplanation: String {
+        switch hit.coverage {
+        case .matched:
+            return "The file contains a usable DNA reading at this catalog location. These letters describe one site. They cannot determine a diagnosis, a trait or a medication dose."
+        case .noCall:
+            return "The file includes this location, but has no usable DNA letters for it. The result at this site is unknown."
+        case .missing:
+            return "The app found no entry for this location in the imported data. The file may cover a different set of sites. An absent entry does not establish which letters you carry."
+        case .strandAmbiguous:
+            return "The file has a reading here, but the app cannot align its letters confidently with the catalog. Either DNA strand can be used to report a site. The app leaves this result unresolved."
+        }
+    }
 
     var body: some View {
         ScrollView {
@@ -199,40 +227,37 @@ struct MarkerDetailView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(hit.gene).font(.caption.monospaced().weight(.bold)).foregroundStyle(Theme.teal)
                         Text(hit.title).font(.title2.weight(.bold)).foregroundStyle(Theme.textHi)
-                        Text("\(hit.rsid) · chr\(hit.chromosome) · Observed: \(hit.observed) (Key: \(hit.genotypeKey)) · \(hit.evidence.label)")
+                        Text("\(hit.rsid) · chromosome \(hit.chromosome)")
                             .font(.caption.monospaced())
-                            .foregroundStyle(Theme.textLow)
+                            .foregroundStyle(Theme.textMed)
                     }
                     Spacer()
-                    Text("NO OUTCOME CALL")
-                        .font(.system(size: 9, weight: .heavy, design: .monospaced))
-                        .foregroundStyle(Theme.teal)
                     Button("Close") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("ARRAY OBSERVATION")
-                        .font(.system(size: 10, weight: .bold, design: .monospaced))
-                        .foregroundStyle(Theme.teal)
-                    Text(hit.label).font(.headline)
-                    Text(hit.summary).foregroundStyle(Theme.textHi).font(.callout)
+                    Text(hit.coverage.readableName).font(.headline)
+                    Text(readingExplanation)
+                        .font(.callout)
+                        .foregroundStyle(Theme.textHi)
+                    if hit.coverage == .matched || hit.coverage == .strandAmbiguous {
+                        Text("Letters in the file: \(hit.observed)")
+                            .font(.body.monospaced())
+                            .textSelection(.enabled)
+                    }
                 }
                 .dnaCard()
 
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("BIOLOGICAL MECHANISM")
-                        .font(.system(size: 10, weight: .bold, design: .monospaced))
-                        .foregroundStyle(Theme.gold)
-                    Text(hit.mechanism).foregroundStyle(Theme.textMed).font(.callout)
-                }
-                .dnaCard()
-
-                if !hit.detail.isEmpty {
+                if let guide = KnowledgeBase.shared.geneGuides?[hit.gene] {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("RESEARCH CONTEXT & LIMITS")
-                            .font(.system(size: 10, weight: .bold, design: .monospaced))
-                            .foregroundStyle(Theme.textLow)
-                        Text(hit.detail).foregroundStyle(Theme.textMed).font(.callout)
+                        Text("About \(hit.gene)").font(.headline)
+                        Text(guide.officialName).foregroundStyle(Theme.textMed)
+                        Text(guide.role).font(.callout)
+                        Text("General gene reference · NCBI Gene ID \(String(guide.geneID))")
+                            .font(.caption.monospaced())
+                            .foregroundStyle(Theme.textMed)
+                            .textSelection(.enabled)
                     }
                     .dnaCard()
                 }

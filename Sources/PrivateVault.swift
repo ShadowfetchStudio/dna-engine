@@ -21,6 +21,7 @@ struct PrivateGenomeEnvelope: Codable, Equatable {
     var acceptedCallCount: Int
     var skippedRecordCount: Int
     var sourcePayload: Data
+    var selectedVCFSample: String?
 
     init(
         originalFileName: String,
@@ -33,7 +34,8 @@ struct PrivateGenomeEnvelope: Codable, Equatable {
         catalogVersion: String,
         acceptedCallCount: Int,
         skippedRecordCount: Int,
-        sourcePayload: Data
+        sourcePayload: Data,
+        selectedVCFSample: String? = nil
     ) {
         self.originalFileName = originalFileName
         self.originalFileExtension = originalFileExtension
@@ -46,6 +48,7 @@ struct PrivateGenomeEnvelope: Codable, Equatable {
         self.acceptedCallCount = acceptedCallCount
         self.skippedRecordCount = skippedRecordCount
         self.sourcePayload = sourcePayload
+        self.selectedVCFSample = selectedVCFSample
     }
 }
 

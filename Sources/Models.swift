@@ -179,7 +179,7 @@ struct SNPCall: Hashable, Identifiable {
     var allele2: Character
 
     var isNoCall: Bool {
-        allele1 == "0" || allele2 == "0" || allele1 == "-" || allele2 == "-" || allele1 == "D" || allele1 == "I"
+        !"ACGT".contains(allele1) || !"ACGT".contains(allele2)
     }
 
     var genotypeKey: String {
@@ -200,7 +200,10 @@ struct GenomeFile: Codable, Hashable {
     var snpCount: Int
     var calledCount: Int
     var noCallCount: Int
-    var autosomalHet: Double
+    var autosomalHet: Double?
+    var autosomalCalledCount: Int?
+    var autosomalHeterozygousCount: Int?
+    // Retains the persisted key. New analyses store descriptive X/Y call counts.
     var inferredSex: String
     var chromosomeCounts: [String: Int]
     var buildHint: String
@@ -401,6 +404,12 @@ struct LimitationDef: Codable, Identifiable, Hashable {
     var pmidNote: String
 }
 
+struct GeneGuide: Codable {
+    var geneID: Int
+    var officialName: String
+    var role: String
+}
+
 struct KnowledgeFile: Codable {
     var version: String
     var disclaimer: String
@@ -412,6 +421,7 @@ struct KnowledgeFile: Codable {
     var compounds: [CompoundDef]?
     var pgx: [PGxGeneDef]?
     var limitations: [LimitationDef]?
+    var geneGuides: [String: GeneGuide]?
     var demo: [String: String]?
 }
 
@@ -626,11 +636,9 @@ struct CalibratedPolygenicScore: Identifiable, Hashable {
     var impact: Impact
     var usedSNPs: Int
     var totalSNPs: Int
-    var lifestyleMitigation: String
     var topContributingGenes: [String]
     // 2.0 honest calibration (feature 4)
     var referencePopulation: String
-    var referencePopulationIsFallback: Bool
     var percentileByPopulation: [String: Int]
     var insufficientCoverage: Bool
 }
@@ -652,7 +660,7 @@ struct PCA2DCoordinate: Hashable {
 }
 
 struct AncestryPCAReport: Hashable {
-    var userCoordinate: PCA2DCoordinate
+    var userCoordinate: PCA2DCoordinate?
     var populationPoints: [PCA2DPoint]
 }
 
@@ -815,6 +823,10 @@ struct ASJSignal: Hashable {
     var markersTotal: Int
     var framing: String             // mandatory honesty framing — never identity/religion
 
+    var hasEstimate: Bool {
+        ["none-detected", "possible", "likely", "strong"].contains(band)
+    }
+
     var bandLabel: String {
         switch band {
         case "none-detected": return "None detected"
@@ -892,7 +904,7 @@ struct ROHReport: Hashable {
 // MARK: - Genome QC (2.0, feature 6)
 
 enum QCGrade: String, Hashable {
-    case pass, warn, fail
+    case pass, warn, fail, info
 }
 
 struct QCCheck: Identifiable, Hashable {
@@ -906,7 +918,7 @@ struct QCCheck: Identifiable, Hashable {
 struct QCReport: Hashable {
     var checks: [QCCheck]
     var buildCall: String            // "GRCh37/hg19", "GRCh38/hg38", "mixed/uncertain"
-    var chipFingerprint: String
+    var fileRowSummary: String
     var palindromicMatched: Int      // catalog palindromic sites that matched (not strand-resolvable)
     var complementFlippedMatches: Int
 
@@ -969,6 +981,18 @@ struct CatalogCoverage: Hashable {
     var missing: Int
     var strandAmbiguous: Int
     var total: Int { matched + noCall + missing + strandAmbiguous }
+
+    var readingSummary: String {
+        if matched == 0 {
+            return "None of the catalog markers could be read reliably in this file. A missing or unreadable result leaves the question open."
+        }
+        return "Your file supplied a usable DNA reading at \(matched) of \(total) catalog markers. This measures how much of the catalog your file covers. It does not measure your health or your chance of developing a condition."
+    }
+
+    var unreadSummary: String {
+        "\(missing) absent from the file · \(noCall) present without a usable call · \(strandAmbiguous) could not be aligned to the catalog"
+    }
+
 }
 
 struct AnalysisReport: Hashable {

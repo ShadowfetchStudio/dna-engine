@@ -2,9 +2,9 @@
 
 **A 100% offline, bring-your-own-DNA genomics workbench for macOS.**
 
-DNA Engine is a native SwiftUI application that reads *your* consumer raw-DNA export or VCF entirely on *your own* Mac and turns it into a curated, citation-backed research readout: a 403-marker interpretation catalog across ~15 biological domains, local ancestry against a bundled 2,621-marker reference panel, a conservative pharmacogenomics surface, polygenic-tendency panels, runs-of-homozygosity, genome quality control, and a two-file raw-concordance comparison — with an encrypted local workspace and a hard, explicit refusal to overclaim.
+DNA Engine reads a consumer raw-DNA file or VCF on your Mac. Start with **Overview → How to read your results** to see how many of the 403 catalog locations your file covers and which readings the app withheld. Open a marker to read its letters, its evidence level, and, for 103 genes, an explanation of the gene’s usual role. The app also includes a 2,621-marker ancestry reference panel, file quality checks, drug-response research references and a comparison of two files.
 
-There is **no cloud, no account, no telemetry, no analytics, no updater, and no network code**. Your genome never leaves your machine.
+The signed app uses the macOS App Sandbox with read-only access to files you choose. Its entitlements grant no network or iCloud capability. A private session keeps the analysis in memory. An encrypted workspace lets you reopen it later on the same Mac. [Read the privacy and interpretation audit](docs/PRIVATE_RESULTS_AUDIT.md).
 
 > ⚠️ **Research and educational use only.** DNA Engine is **not** a medical device, a diagnostic assay, a clinical pharmacogenomics test, an ancestry-identity/nationality service, or a validated relationship/kinship test. It does not diagnose, treat, prescribe, or recommend a diet, supplement, medication, dose, training plan, or clinical action. Discuss anything health-related with a licensed clinician. See **[The Science Contract](#the-science-contract)**.
 
@@ -41,11 +41,6 @@ for future published builds. A downloadable release should include its actual `.
 and checksum file; its notes must state whether that artifact is signed and notarized.
 Do not assume signing or notarization from the presence of the packaging workflow.
 
-The source build is the offline workbench described below: **no cloud, no account,
-no telemetry, no updater, and no network code.** Your genome stays on your Mac.
-Local build and installation instructions, including signing limitations, are in
-[Build from source](#build-from-source).
-
 ### Getting your raw DNA file
 
 You need the **raw genotype export** (a text/CSV/TSV file, often inside a zip), not a PDF ancestry report or a screenshot. DNA Engine reads that file entirely on your Mac — it does not upload it. Vendor menus move; if a label has changed, use that company's current "download raw DNA / raw data" help page.
@@ -74,7 +69,7 @@ DNA Engine is deliberately conservative. If you're looking for a tool that will 
 
 ## Screenshots
 
-Screenshots live in [`qa-2.0/`](qa-2.0/). **All screenshots depict the built-in synthetic demo persona — not a real person.**
+These historical 2.0 screenshots live in [`qa-2.0/`](qa-2.0/). **All screenshots depict the built-in synthetic demo persona — not a real person.**
 
 | | |
 |---|---|
@@ -97,7 +92,7 @@ Screenshots live in [`qa-2.0/`](qa-2.0/). **All screenshots depict the built-in 
 - VCF parsing locates `GT` via the `FORMAT` column (not assumed first), handles phased/unphased diploid SNP calls and explicit no-calls, and **refuses** to coerce haploid/polyploid calls, indels, multiallelic rows, non-passing filters, malformed rows, duplicates, or conflicts into plausible-looking genotypes.
 
 ### Interpretation catalog (403 markers)
-Curated marker definitions across methylation & 1-carbon, heart & lipids, sleep & circadian, mind/stress/neuro, fitness & muscle, glucose & metabolism, vitamins & micronutrients, immunity & autoimmunity, histamine & gut, longevity & healthspan, and physical traits & sensory. Each definition carries an evidence tier, effect text, cross-ancestry transferability label, expected-chip metadata, and at least one non-empty citation pointer. Multi-SNP "compound" phenotypes (e.g. APOE diplotype, MTHFR methylation) are assembled from typed loci only.
+Curated marker definitions across methylation & 1-carbon, heart & lipids, sleep & circadian, mind/stress/neuro, fitness & muscle, glucose & metabolism, vitamins & micronutrients, immunity & autoimmunity, histamine & gut, longevity & healthspan, and physical traits & sensory. Each definition carries an evidence tier, effect text, cross-ancestry transferability label, expected-chip metadata, and at least one non-empty citation pointer. Each marker detail explains what a usable call, missing record, no-call or withheld reading means. **103 gene guides** provide plain-language biological context and an NCBI Gene record ID. They add 20% to the previous 515 bundled catalog entries (403 markers, 36 legacy ancestry markers, 15 panels, 30 multi-locus patterns, 14 drug-response genes and 17 limitations). These guides appear on 193 of the 403 marker detail pages, including multiple sites for the same gene. Multi-locus educational patterns depend on usable readings at their required sites.
 
 ### Ancestry & PCA
 Two-tier supervised maximum-likelihood admixture against a bundled **2,621-marker** panel (see [The ancestry reference panel](#the-ancestry-reference-panel)). Palindromic sites drop, marker usage is disclosed as "N of 2,621", minimum-marker and minimum-European-share floors produce explicit **refusal states**, and seeded marker-bootstrap intervals accompany every estimate. A legacy 36-AIM 7-population sketch remains visible and is clearly labeled as legacy.
@@ -106,7 +101,7 @@ Two-tier supervised maximum-likelihood admixture against a bundled **2,621-marke
 A 14-gene PGx catalog reports **only** per-locus status — observed / missing / no-call / strand-unresolved / allele-mismatch — plus published drug–gene source pairs. It deliberately does **not** call star alleles, diplotypes, metabolizer phenotypes, medication response, alert severity, doses, or actions. CNVs, structural variants, repeats, HLA alleles, and phase are explicit stated limitations.
 
 ### QC, panels, ROH, comparison, honesty
-- **Genome QC:** build detection via position sentinels, call rate, no-call clustering, chip fingerprinting, strand status, sex-chromosome signal, per-domain catalog reach.
+- **Genome QC:** build detection via position sentinels, call rate, no-call clustering, file row and identifier counts, strand status, counts of called X and Y sites, per-domain catalog reach.
 - **Polygenic tendency panels:** 15 small research panels over typed markers; percentile is **withheld below 60% coverage**. These are explicitly *not* clinical PRS.
 - **Runs of homozygosity:** F_ROH over the observed typed span with 3–8 / 8–16 / >16 Mb descriptive classes.
 - **Compare (two files):** raw autosomal genotype concordance and allele overlap **only** — no IBD, kinship coefficient, identity, or relationship classification.
@@ -125,25 +120,22 @@ DNA Engine's design philosophy is *fail closed and under-claim*. These are load-
 - **PGx is observational:** locus observations and source pairs only — never star alleles, diplotypes, phenotypes, response, dosing, or action.
 - **Comparison is concordance only:** shared called autosomal rsIDs, exact-genotype concordance, and allele overlap — never identity, IBD, kinship, or relationship degree. A high or low concordance number is **not** a family-relationship result.
 - **Pathways/lifestyle are neutral context:** biological context and research questions — never enzyme-rate, expression, flux, or outcome estimates, and never a selected product, amount, restriction, schedule, or treatment.
-- **Ancestry is a reference-panel signal, not identity:** percentages carry uncertainty and refusal states and are framed *not-a-passport*. Subcontinental resolution is disclosed as roughly ±10–15 percentage points at best. Ancestry is never a statement of nationality, ethnicity, religion, or identity.
+- **Ancestry is a reference-panel signal, not identity:** percentages carry uncertainty and refusal states and are framed *not-a-passport*. The intervals describe variability under marker resampling. Model accuracy for an individual requires independent validation. Ancestry is never a statement of nationality, ethnicity, religion, or identity.
 - **Citations are structurally checked, not adjudicated:** the report's evidence appendix is schema- and count-verified by the harness; it does **not** live-validate that every paper or registry record supports every scientific statement. Human review is still required.
 
 ---
 
 ## Privacy & data model
 
-**Your genome stays on your Mac. There is no network code in the app.** Confirm it yourself: `grep -rniE 'URLSession|http|socket|Network\.framework' Sources/` returns nothing operational.
+**For a one-time reading, choose Open Memory-Only Private Session.** DNA Engine reads the file where you selected it and keeps the analysis in app memory. Clearing the session, closing the app, or the inactivity timeout releases those results. Your original file stays where you saved it.
 
-Three explicit primary modes:
+**For repeat visits, choose Encrypted Workspace.** The app saves the original bytes, including all columns in a multi-sample file, in an AES-256-GCM vault. Only the sample you choose is analyzed. Its 256-bit random key is stored in this Mac’s unlocked Keychain with synchronization disabled. Losing the key makes the vault unreadable. The Synthetic Demo and second-file comparison both run in memory.
 
-1. **Encrypted Workspace** — the original imported bytes are sealed in `workspace.dnavault`, an **AES-256-GCM** authenticated container. Its random **256-bit** key is a **non-synchronizing** Keychain item with `kSecAttrAccessibleWhenUnlockedThisDeviceOnly` and `kSecAttrSynchronizable = false`. The workspace directory is mode `0700`; the vault and app-created reports are `0600`.
-2. **Memory-Only Private Session** — parse and analyze without ever writing the source to disk. Closing the app, clearing the session, or the inactivity auto-clear drops the parsed genome and report state.
-3. **Synthetic Demo** — a deterministic, fictional test persona built entirely in memory (see [demo](#the-synthetic-demo)). It never touches the encrypted workspace.
+**Exporting makes a readable copy.** The app asks before writing private results to its local Reports folder. Exports omit the input filename and sample identifier, but the genetic results themselves can identify a person. Files use mode `0600` and their directory uses `0700`. The app marks its workspace as excluded from macOS backups. Your original vendor file, copies you make, and third-party backup or sync tools have their own settings.
 
-Additional guarantees:
-- **This-device-only by design.** There is no cloud escrow, password recovery, or transfer service. If the Keychain key is lost, the ciphertext is unreadable — intentionally.
-- **Auto-clear** defaults to 15 minutes (options: Never / 5 / 15 / 30 / 60). It releases app-held genomic state; it is *not* a claim of forensic RAM zeroization, and it does not delete the encrypted workspace.
-- **Verified erase** (Privacy Center → Erase Local DNA Data) cancels active import/compare/PDF work, invalidates stale workspace generations so cancelled tasks can't recreate the vault, clears in-process state, deletes everything under the app-support directory, re-enumerates with explicit survivor/I-O-failure reporting, and deletes the Keychain key **only after** files verify empty. Reports you deliberately copied elsewhere are outside this erase boundary.
+**Erasing removes app-owned data.** Use **Privacy Center → Erase Local DNA Data** to delete the vault and reports. The app checks for remaining files before deleting the Keychain key. Clearing a session alone releases the on-screen results and leaves a saved vault or exported reports available. Auto-clear defaults to 15 minutes.
+
+Import from a regular local file. The app declines network volumes, iCloud ubiquitous items, and cloud placeholders. It reads its scientific catalogs from signed bundle resources. The signed sandbox policy and its automated loopback check are described in the [audit](docs/PRIVATE_RESULTS_AUDIT.md).
 
 ### The synthetic demo
 The demo genome is generated by a deterministic `SplitMix64` PRNG from a fixed seed ([`Sources/DemoGenome.swift`](Sources/DemoGenome.swift)) and a hand-curated fictional persona table ([`Tools/knowledge_sections/demo_persona.py`](Tools/knowledge_sections/demo_persona.py)). Its header literally reads *"It is not a real person — generated locally."* Use it to explore every screen without loading real DNA.
@@ -217,9 +209,9 @@ python3 Tools/build_reference_panel.py     # repackage the ancestry panel (see s
 
 1. **Get your raw data.** Download the raw-DNA export from your testing service ([AncestryDNA, 23andMe, MyHeritage](#getting-your-raw-dna-file)), or obtain a VCF.
 2. **Import.** *File → Import into Encrypted Workspace…* (`⌘I`) to save it in the encrypted vault, or *Open Memory-Only Private Session…* (`⇧⌘I`) to analyze without persisting.
-3. **Check the receipt.** Open **Genome Quality Control** and read the import receipt and QC first — it tells you how trustworthy the file is *before* any interpretation.
+3. **Choose a sample and check the receipt.** If a VCF lists multiple people, select the sample identifier you want to analyze. The encrypted workspace remembers that choice.  Open **Genome Quality Control** and read the import receipt and QC first — it tells you how trustworthy the file is *before* any interpretation.
 4. **Explore.** Overview, Ancestry & PCA, Pharmacogenomics, the domain panels, Polygenic Panels, Whole-Genome Karyotype (ROH), Kinship & Compare, and the Honesty surface.
-5. **Export** a report (Markdown/HTML/JSON/PDF) if you want a copy.
+5. **Export** a report (Markdown/HTML/JSON/PDF) if you want a readable local copy. Any copy you later move to a synced folder follows that folder’s settings.
 6. **Erase when done.** *Privacy Center → Erase Local DNA Data* for verified deletion.
 
 No real DNA on hand? Load the **Synthetic Demo** to walk every screen safely.
@@ -248,11 +240,13 @@ Every value is an **ALT-allele frequency** for the stored `ref`/`alt` pair (noth
 ```bash
 ./Tools/run_checks.sh        # deterministic engine harness
 ./Tools/run_vault_checks.sh  # isolated AES-GCM vault harness
+./Tools/run_session_checks.sh # private session, sample selection and PDF rendering
+python3 Tools/check_offline_sandbox.py "build/DNA Engine.app" # signed entitlement probe after building
 ```
 
 - **Engine harness** covers catalog/panel lints, UI-free macOS-14 compilation, safe archive & VCF fixtures, demo determinism, fail-closed scientific migrations, independent ancestry/HWE recomputation, QC fixtures, report generation, citation recounting, verified erase, and static safety greps.
 - **Vault harness** runs only in temporary directories with injected test keys — it verifies AES-GCM nonce uniqueness, authentication-failure behavior, missing/wrong-key handling, restrictive permissions, round-trips, migration safety, generation guards, and erase. **It never reads your real workspace or real Keychain item.**
-- **PDF QA is manual** (needs a GUI run loop): open a build, load *only the synthetic demo*, export a PDF, inspect it, then erase the test output.
+- **Session checks** exercise the normal import coordinator with fictional data, verify that a private session leaves no stored genome or report, and read the generated PDF through its last appendix. The signed-policy probe verifies that macOS denies a connection to a working loopback listener when the bundle’s entitlements are applied.
 
 Test fixtures under `Tools/fixtures/` (`genome_truncated_chr.txt`, `genome_zero_roh.txt`, `parser_multisample.vcf`, …) are entirely **synthetic** (placeholder rsIDs like `rs55000000`, sample names `Alpha`/`Beta`) — no real genotypes.
 

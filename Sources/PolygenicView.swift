@@ -26,7 +26,7 @@ struct PolygenicView: View {
                     .font(.system(size: 10, weight: .bold, design: .monospaced))
                     .foregroundStyle(Theme.gold)
             }
-            Text("Panels are calibrated against published per-population risk-allele frequencies under Hardy-Weinberg, recomputed over only the SNPs your file actually types. Educational tendencies, highly modifiable through lifestyle.")
+            Text("Each panel compares a weighted sum of usable markers with a model based on approximate reference allele frequencies. The model assumes Hardy–Weinberg proportions and independent loci. It has no validated scale for individual traits or health outcomes.")
                 .font(.subheadline)
                 .foregroundStyle(Theme.textMed)
             EuroBiasBanner(report: report)
@@ -53,7 +53,7 @@ struct PolygenicScoreCard: View {
                     Text(score.title)
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(Theme.textHi)
-                    Text("\(score.usedSNPs)/\(score.totalSNPs) typed SNPs · ref: \(score.referencePopulation)\(score.referencePopulationIsFallback ? " (fallback)" : "")")
+                    Text("\(score.usedSNPs)/\(score.totalSNPs) usable SNPs · fixed reference: \(score.referencePopulation)")
                         .font(.caption2.monospaced())
                         .foregroundStyle(Theme.textLow)
                 }
@@ -89,13 +89,6 @@ struct PolygenicScoreCard: View {
                 PopulationSpreadStrip(score: score)
             }
 
-            if let mismatch = mismatchNote {
-                Text(mismatch)
-                    .font(.caption2)
-                    .foregroundStyle(Theme.warning)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
             HStack {
                 Text(score.riskCategory)
                     .font(.caption.weight(.bold))
@@ -113,7 +106,7 @@ struct PolygenicScoreCard: View {
                 .foregroundStyle(Theme.textMed)
 
             if !score.insufficientCoverage {
-                Text("Percentile vs. \(score.referencePopulation) reference allele frequencies under HWE — a tendency estimate, not a clinical PRS (those use thousands to millions of variants).")
+                Text("Every sample uses the same \(score.referencePopulation) benchmark. This percentile describes a modeled distribution under Hardy–Weinberg assumptions. Clinical prediction would require independent validation.")
                     .font(.caption2)
                     .foregroundStyle(Theme.textLow)
                     .fixedSize(horizontal: false, vertical: true)
@@ -131,13 +124,6 @@ struct PolygenicScoreCard: View {
             .background(Theme.bgInset, in: RoundedRectangle(cornerRadius: 8))
         }
         .dnaCard()
-    }
-
-    @EnvironmentObject private var engine: DNAEngine
-
-    private var mismatchNote: String? {
-        guard let report = engine.report else { return nil }
-        return HonestyEngine.referenceMismatchBanner(score: score, report: report)
     }
 }
 

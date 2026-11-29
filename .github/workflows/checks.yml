@@ -1,0 +1,25 @@
+name: Offline app checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Verify synthetic fixtures and build both macOS architectures
+        run: BUILD_ONLY=1 REQUIRE_UNIVERSAL=1 ./build.sh
+      - name: Verify the signed network policy against a local listener
+        run: python3 Tools/check_offline_sandbox.py 'build/DNA Engine.app'
+      - name: Exercise private import, offline PDF and session clear
+        run: ./Tools/run_session_checks.sh
+      - name: Verify the checked-in catalog matches its sources
+        run: git diff --exit-code -- Resources/knowledge.json

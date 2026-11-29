@@ -222,11 +222,11 @@ enum AdmixtureEngine {
         let markersTotal = panel.markerCount
         let disclosure = "Markers used: \(markersUsed.formatted()) of \(markersTotal.formatted()) panel markers "
             + "(\(palindromicDropped) palindromic sites dropped — never strand-resolvable; "
-            + "\(mismatchDropped) allele mismatches dropped; the rest are not on this chip or did not genotype)."
+            + "\(mismatchDropped) allele mismatches dropped; the rest are absent from the file or did not genotype)."
 
         var notes: [String] = [
             "Supervised admixture: your genotypes are modeled as a mixture of published reference allele frequencies and the mixing weights are maximum-likelihood estimates (fixed-iteration EM, deterministic). Intervals are seeded marker-bootstrap 95% ranges.",
-            "Continental estimates are the robust tier. Sub-continental (within-European) estimates are approximate at best — treat them as ±10–15 percentage points, and recent admixture (a parent or grandparent from a different region) blurs them further.",
+            "Closely related reference groups can be difficult to distinguish. These intervals describe variability across the markers used. They do not measure how representative the reference groups are.",
             "These are ancestry signals measured against specific reference samples — not a passport, nationality, ethnicity, or identity label.",
             "MID (gnomAD Middle Eastern) rests on a modest reference sample — treat the MID share as supporting evidence, not a primary call. AMR (1000G Americas) references are themselves recently admixed, so the AMR share jointly captures Indigenous-American and post-colonial admixture.",
         ]
@@ -331,7 +331,7 @@ enum AdmixtureEngine {
             withinEuropean.sort { $0.share == $1.share ? $0.id < $1.id : $0.share > $1.share }
             tier2Note = "Within-European components are shares of your WHOLE genome (they sum to the European component, "
                 + String(format: "%.1f%%", freeBudget * 100)
-                + "). Non-European components were held fixed at their continental estimates during this fit, and the Ashkenazi reference is fitted jointly with the Southern-European references so one cannot masquerade as the other. Resolution here is genuinely coarse: expect ±10–15 percentage points."
+                + "). Non-European components were held fixed at their continental estimates during this fit, and the Ashkenazi reference is fitted jointly with the Southern-European references in the same model. Similar reference frequencies can still make the shares hard to distinguish."
 
             // ---- ASJ founder signal ------------------------------------------
             var llr = 0.0

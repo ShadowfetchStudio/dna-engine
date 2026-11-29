@@ -9,9 +9,10 @@ struct OverviewView: View {
             VStack(alignment: .leading, spacing: 20) {
                 DisclaimerBanner()
                 header
+                readingSummary
                 stats
                 
-                if !report.pharmacogenomics.guidelines.isEmpty {
+                if report.pharmacogenomics.geneObservations.contains(where: { $0.observedCount > 0 }) {
                     pgxResearchBanner
                 }
                 
@@ -39,6 +40,11 @@ struct OverviewView: View {
                         .foregroundStyle(Theme.teal)
                         .background(Theme.teal.opacity(0.12), in: Capsule())
                 }
+                if let sample = engine.importReceipt?.selectedVCFSample, sample.availableSamples.count > 1 {
+                    Text("Selected VCF sample: \(sample.selectedSample)")
+                        .font(.subheadline.weight(.semibold))
+                        .textSelection(.enabled)
+                }
                 Text("\(report.genome.vendor) · \(report.genome.buildHint) · \(report.genome.inferredSex)")
                     .font(.subheadline)
                     .foregroundStyle(Theme.textMed)
@@ -63,32 +69,43 @@ struct OverviewView: View {
                 Text("\(report.catalogCoverage.matched)/\(report.catalogCoverage.total) orientation-safe markers")
                     .font(.system(size: 15, weight: .bold, design: .monospaced))
                     .foregroundStyle(Theme.teal)
-                Text("not analyzed: \(report.catalogCoverage.noCall) no-call · \(report.catalogCoverage.missing) not on chip · \(report.catalogCoverage.strandAmbiguous) strand-unresolved")
-                    .font(.system(size: 10, design: .monospaced))
-                    .foregroundStyle(Theme.warning)
+
             }
         }
     }
 
+    private var readingSummary: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text("How to read your results").font(.headline)
+            Text(report.catalogCoverage.readingSummary)
+            Text(report.catalogCoverage.unreadSummary)
+                .font(.callout)
+                .foregroundStyle(Theme.textMed)
+            Button("See file quality and missing readings") { engine.selected = .qc }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .dnaCard()
+    }
+
     private var stats: some View {
         HStack(spacing: 12) {
-            StatChip(label: "Variants Ingested", value: report.genome.snpCount.formatted(), sublabel: "\(report.genome.calledCount.formatted()) called", icon: "circle.hexagongrid.fill")
-            StatChip(label: "Autosomal Heterozygosity", value: "\(Int(report.genome.autosomalHet * 100))%", sublabel: "Standard genomic baseline", icon: "waveform.path.ecg")
-            StatChip(label: "PGx Research Cards", value: "\(report.pharmacogenomics.guidelines.count)", sublabel: "Array observations with limits", icon: "cross.case.fill")
-            StatChip(label: "Ancestry AIMs", value: "\(report.ancestry.usedMarkers)", sublabel: "7-Pop Bayesian model", icon: "globe.americas.fill")
+            StatChip(label: "Locations read", value: report.genome.snpCount.formatted(), sublabel: "\(report.genome.calledCount.formatted()) called", icon: "circle.hexagongrid.fill")
+            StatChip(label: "Autosomal Heterozygosity", value: report.genome.autosomalHet.map { String(format: "%.1f%%", $0 * 100) } ?? "Unavailable", sublabel: report.genome.autosomalCalledCount.map { "\($0) called autosomal rows" } ?? "Count unavailable", icon: "waveform.path.ecg")
+            StatChip(label: "Drug-response genes", value: "\(report.pharmacogenomics.geneObservations.filter { $0.observedCount > 0 }.count)", sublabel: "With at least one usable reading", icon: "cross.case.fill")
+            StatChip(label: "Ancestry markers used", value: "\(report.admixture?.markersUsed ?? report.ancestry.usedMarkers)", sublabel: report.admixture == nil ? "Legacy reference panel" : "Local reference panel", icon: "globe.americas.fill")
         }
     }
 
     private var pgxResearchBanner: some View {
         HStack(spacing: 14) {
-            Image(systemName: "exclamationmark.triangle.fill")
+            Image(systemName: "book")
                 .font(.title2)
                 .foregroundStyle(Theme.gold)
             VStack(alignment: .leading, spacing: 4) {
                 Text("Pharmacogenomic research observations available")
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(Theme.gold)
-                Text("Review observed loci, missing coverage, phasing/CNV limits, and source guidelines. These cards are not clinical phenotype calls or medication advice.")
+                Text("See which positions your file covers. A reading at one position cannot tell you which medicine or dose is right for you.")
                     .font(.caption)
                     .foregroundStyle(Theme.textMed)
             }
@@ -237,34 +254,13 @@ struct OverviewView: View {
     }
 
     private var priorityInsights: some View {
-        let headlines = HeadlineBuilder.build(report: report)
-        return VStack(alignment: .leading, spacing: 12) {
-            Text("Findings, Tiered Honestly")
-                .font(.headline)
-                .foregroundStyle(Theme.textHi)
-
-            HeadlineTierGroup(
-                title: "Discuss with a clinician",
-                subtitle: "Bring these to a professional — they are conversation topics, not verdicts.",
-                color: Theme.danger,
-                findings: headlines.filter { $0.tier == 1 },
-                expandedByDefault: true
-            )
-            HeadlineTierGroup(
-                title: "Research and lifestyle topics",
-                subtitle: "Neutral observations to explore alongside established health guidance.",
-                color: Theme.gold,
-                findings: headlines.filter { $0.tier == 2 },
-                expandedByDefault: false
-            )
-            HeadlineTierGroup(
-                title: "Good news & typical",
-                subtitle: "Favorable findings, and the honest headline that most results are simply normal.",
-                color: Theme.success,
-                findings: headlines.filter { $0.tier == 3 },
-                expandedByDefault: false
-            )
-        }
+        HeadlineTierGroup(
+            title: "Coverage and limitations",
+            subtitle: "Open the observation to see which questions this file can answer.",
+            color: Theme.teal,
+            findings: HeadlineBuilder.build(report: report),
+            expandedByDefault: false
+        )
     }
 }
 

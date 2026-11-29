@@ -97,7 +97,20 @@ enum AppPaths {
     }
 
     static func requireSafeSupportDirectory(createIfMissing: Bool = true) throws -> URL {
-        try LocalPathSafety.requireDirectory(configuredSupport, createIfMissing: createIfMissing)
+        var directory = try LocalPathSafety.requireDirectory(configuredSupport, createIfMissing: createIfMissing)
+        let properties = try directory.resourceValues(forKeys: [.volumeIsLocalKey, .isExcludedFromBackupKey])
+        guard properties.volumeIsLocal == true else { throw LocalPathSafetyError.unsafePath }
+        if properties.isExcludedFromBackup != true {
+            var flags = URLResourceValues()
+            flags.isExcludedFromBackup = true
+            try directory.setResourceValues(flags)
+        }
+        return directory
+    }
+
+    // Erasing remains possible if backup exclusion or write preparation fails.
+    static func supportForInventory() throws -> URL {
+        try LocalPathSafety.requireDirectory(configuredSupport, createIfMissing: true)
     }
 
     private static var configuredSupport: URL {
@@ -187,7 +200,7 @@ enum LocalEraser {
     /// Everything currently on disk under the app's support directory.
     static func inventory() throws -> [Entry] {
         let fm = FileManager.default
-        let root = try AppPaths.requireSafeSupportDirectory()
+        let root = try AppPaths.supportForInventory()
         let items = try fm.contentsOfDirectory(at: root, includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey, .isDirectoryKey])
         var out: [Entry] = []
         for url in items.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
@@ -233,7 +246,7 @@ enum LocalEraser {
         let root: URL
         var failures: [Failure] = []
         do {
-            root = try AppPaths.requireSafeSupportDirectory()
+            root = try AppPaths.supportForInventory()
         } catch {
             let path = AppPaths.overrideSupport?.path ?? "Application Support/DNAEngine"
             return EraseResult(

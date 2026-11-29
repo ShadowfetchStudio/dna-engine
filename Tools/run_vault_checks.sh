@@ -7,7 +7,7 @@ OUT="${TMPDIR:-/tmp}/dnaengine-vault-check"
 swiftc \
   -warnings-as-errors \
   -D DNAENGINE_VAULT_TESTING \
-  -target arm64-apple-macos14.0 \
+  -target "$(uname -m)-apple-macos14.0" \
   -parse-as-library \
   -framework AppKit \
   -framework Combine \

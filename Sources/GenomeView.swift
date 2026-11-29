@@ -54,7 +54,7 @@ struct GenomeView: View {
     private var metricsGrid: some View {
         HStack(spacing: 12) {
             StatChip(label: "Total Variants", value: report.genome.snpCount.formatted(), sublabel: "Indexed in memory", icon: "circle.hexagongrid.fill")
-            StatChip(label: "Sex Chromosome Call", value: report.genome.inferredSex, sublabel: "X Het & Y Count Analysis", icon: "person.crop.circle")
+            StatChip(label: "Sex chromosome observations", value: report.genome.inferredSex, sublabel: "Called rows in this file", icon: "person.crop.circle")
             StatChip(label: "No-Call Rate", value: "\(report.genome.noCallCount.formatted()) (\(String(format: "%.2f%%", Double(report.genome.noCallCount) / Double(max(report.genome.snpCount, 1)) * 100)))", sublabel: "Uncalled by microarray lab", icon: "exclamationmark.circle")
         }
     }
